@@ -67,6 +67,22 @@ The lab distinguishes **2021–2022 validation-period results** from **previousl
 
 Do not publish historical CAGR from the retrospectively selected universe as proof of predictive skill, or enable Buy/Hold/Sell labels until independent evidence warrants it. Price data and the locally generated V10 outputs are NOT in this GitHub repository.
 
+## V10 research audit tools: price integrity and sector attribution
+
+The repository includes two **offline research audit programs** that use the same local price master/history and V10 outputs (none of these data files is stored on GitHub). The price audit flags, but does **not automatically fix**, unusual daily adjusted-price movements. The sector audit reconciles original portfolio stock contributions to monthly net strategy returns and aggregates gross contributions by retrospectively assigned sector.
+
+From your `adaptive_alpha_v8_2` working folder, place scripts from `research/` alongside the existing local `backtest_v82.py` (because these scripts import that local module). Ensure `history/`, `data/master_110.csv`, `v10_rolling_60/recovery_monthly.csv` and `v10_rolling_60/recovery_attribution/stock_month_contributions.csv` exist.
+
+```powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_price_integrity.py" -OutFile ".\\v10_price_integrity.py"
+Invoke-WebRequest "$root/research/v10_sector_attribution.py" -OutFile ".\\v10_sector_attribution.py"
+python .\\v10_price_integrity.py --master data/master_110.csv --history history --output v10_integrity_audit --threshold 0.30
+python .\\v10_sector_attribution.py --master data/master_110.csv --monthly v10_rolling_60/recovery_monthly.csv --contributions v10_rolling_60/recovery_attribution/stock_month_contributions.csv --output v10_sector_attribution --split test --cost-bps 10
+```
+
+Review `v10_integrity_audit/price_anomalies_to_review.csv` and `price_coverage.csv`; every flagged return needs an independently checked source and corporate-action disposition, even if ultimately genuine. Do not fill missing prices or rewrite extreme movements without documentation. The sector script fails on missing securities, missing months, wrong holdings counts, or unreconciled portfolio returns. It produces monthly, annual and aggregate **additive percentage-point contributions**, not actual sector-index performance or investable sector returns. Historical sector membership and the retrospective universe still require independent auditing.
+
 ## Research and disclosure
 
 The historical performance (2016-08-01 to 2026-11-13) is an **unaudited price-only proxy**, not a historical replay of production Adaptive Alpha V7 fundamentals. The 109-stock universe was selected retrospectively, introducing survivorship/selection bias. Some benchmark return outliers and vendor adjusted prices remain to be audited. No point-in-time fundamentals were used. Execution and transaction costs are approximate.
