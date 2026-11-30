@@ -97,6 +97,14 @@ Invoke-WebRequest "$root/research/v10_matched_benchmark.py" -OutFile ".\\v10_mat
 python .\\v10_matched_benchmark.py --source v10_rolling_60 --split test --simulations 500 --seed 2026 --cost-bps 10
 ```
 
+**Important cost-comparison correction (2026-11-30):** Earlier versions of this script applied a new `--cost-bps` value only to newly simulated random portfolios and the equal-sector basket, while Recovery ML and its simple rule retained their originally stored 10-bps returns. **Those earlier 25-bps outputs were not comparable.** The updated script requires `<source>/evaluation.json` to check the recorded fee (`--source-cost-bps`, default 10) and algebraically reprices stored Recovery ML and simple rule monthly returns by their recorded turnover; simulated controls use the same requested modeled transaction cost. This is a transaction-fee sensitivity analysis, **not** a full refit, reselection, spread/slippage sensitivity or independent strategy validation.
+
+For a consistent 25-bps fee comparison, re-download the script from main and rerun:
+
+```powershell
+python .\\v10_matched_benchmark.py --source v10_rolling_60 --split test --simulations 500 --seed 2026 --source-cost-bps 10 --cost-bps 25 --output v10_matched_cost25_corrected
+```
+
 Inspect `v10_matched_benchmarks/benchmark_summary.json`, `random_sector_portfolios.csv`, and `eligible_sector_basket_monthly.csv`. **Do not compare these results with external benchmarks from different dates or claim statistical significance solely from the percentage of randomized simulations beaten.** The underlying price audit must be completed before headline claims.
 
 ## Research and disclosure
