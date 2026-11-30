@@ -306,11 +306,15 @@ def main():
     parser.add_argument("--history",default="history")
     parser.add_argument("--ledger",default="v10_forward_ledger")
     parser.add_argument("--max-age-days",type=int,default=7)
+    parser.add_argument("--report-file",default=None,
+                        help="Optional JSON destination for report (no overwrite)")
     args=parser.parse_args()
     directory=Path(args.ledger)
     captured=datetime.now(timezone.utc)
     if args.command=="report":
         results=summarize_outcomes(directory/"snapshots",directory/"outcomes")
+        if args.report_file:
+            write_once(args.report_file,results)
         print(json.dumps(results,indent=2,allow_nan=False))
         return
     import backtest_v82 as bt
@@ -361,8 +365,10 @@ def main():
             try:
                 record=settle_record(snap,prices,captured)
             except ValueError as exc:
-                print(f"Not settled: {path.name}: {exc}")
-                continue
+                if "21 complete trading sessions have not elapsed" in str(exc):
+                    print(f"Not matured: {path.name}: {exc}")
+                    continue
+                raise
             write_once(target,record)
             count+=1
         print(json.dumps({"new_outcomes":count,"ledger":str(directory)},indent=2))
