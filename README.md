@@ -107,6 +107,32 @@ python .\\v10_matched_benchmark.py --source v10_rolling_60 --split test --simula
 
 Inspect `v10_matched_benchmarks/benchmark_summary.json`, `random_sector_portfolios.csv`, and `eligible_sector_basket_monthly.csv`. **Do not compare these results with external benchmarks from different dates or claim statistical significance solely from the percentage of randomized simulations beaten.** The underlying price audit must be completed before headline claims.
 
+## Frozen Recovery V10 forward-monitoring research
+
+Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
+
+The offline \`research/v10_forward.py\` uses the 107-stock retrospective master and locally stored adjusted-price history with the original V10 feature engineer and ridge fit. Frozen experiment settings are 60 calendar months of label-mature monthly training observations, 24-month minimum, 7 Recovery features, ridge alpha 50, 21-session forward excess-return label relative to SPY, two selections per sector, and reference turnover fee 25 bps. The master and training-source code hashes, model coefficients, signal date, availability date and all eligible forecasts are captured in an immutable, hash-verified local file. No backdated snapshot creation is allowed: the historical price panel must be no more than 7 calendar days old and not future-dated; only one snapshot per month is permitted. **These local hashes are not independently timestamped or third-party attested.**
+
+Run from \`$HOME\Downloads\adaptive_alpha_v8_2\` where \`backtest_v82.py\`, \`v10_walkforward.py\`, \`signals.py\`, \`data/master_110.csv\`, and fresh \`history/\` price files already exist.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_forward.py" -OutFile ".\v10_forward.py"
+
+# Optional: first inspect whether your local price panel is current.
+python .\v10_forward.py snapshot
+
+# Run on a later date, only after the 21-session outcome horizon matures.
+python .\v10_forward.py settle
+
+# Reporting can be run at any time; an empty report is not proof of skill.
+python .\v10_forward.py report --report-file v10_forward_monitoring_report.json
+\`\`\`
+
+The model retrains at each **new monthly snapshot** under a fixed, frozen training policy (same features/hyperparameters); this is not one permanently fixed coefficient vector. Outcomes cannot be settled from an incomplete data panel, and the script fails on missing terminal prices rather than silently excluding losing securities. Reports contain rank IC, forecast-vs-zero-baseline MAE, and average realized excess return among the 22 selected ML and rule-control names, not an executable return series or CAGR. Store \`v10_forward_ledger/\` outside publicly shared GitHub repositories; it may contain proprietary observations. Upload \`v10_forward_monitoring_report.json\` to the **Forward Monitoring** dashboard only after confirming it was generated from genuine pre-outcome snapshots.
+
+**Operational limitations / next tasks:** Establish independent recording timestamps and an append-only shared archive, verify actual historical stock membership and price adjustments, test feature parity against full V10 backtests, define execution-aware portfolio P&L, and conduct a substantial forward evaluation before calling the model validated. There is no automated scheduling or server-side persistence yet. Do not simulate a historical date and call it forward performance.
+
 ## Research and disclosure
 
 The historical performance (2016-08-01 to 2026-11-13) is an **unaudited price-only proxy**, not a historical replay of production Adaptive Alpha V7 fundamentals. The 109-stock universe was selected retrospectively, introducing survivorship/selection bias. Some benchmark return outliers and vendor adjusted prices remain to be audited. No point-in-time fundamentals were used. Execution and transaction costs are approximate.
