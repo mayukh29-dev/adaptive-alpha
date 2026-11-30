@@ -33,7 +33,7 @@ st.sidebar.markdown("## ◈ ADAPTIVE ALPHA")
 st.sidebar.caption("Stock research beta · adjusted daily closes")
 advanced_mode=st.sidebar.toggle("Advanced research",value=False,help="Show technical research tools and unaudited historical comparisons.")
 if advanced_mode:
-    page=st.sidebar.radio("Navigation",["Stock Scores","Research Validation","Overview","Live Market","Strategy Explorer",
+    page=st.sidebar.radio("Navigation",["Stock Scores","Research Validation","Forward Monitoring","Overview","Live Market","Strategy Explorer",
         "Predictive Watchlist","Strategy benchmarks","Stock research agent","Methodology"])
     st.sidebar.warning("Historical research returns are unaudited and not independently predictive.")
 else:
@@ -642,6 +642,61 @@ elif page=="Research Validation":
     with st.expander("How to produce the report locally"):
         st.code("python research/v10_model_review.py --expanding v10_walkforward_output --rolling-36 v10_rolling_36 --rolling-60 v10_rolling_60 --output v10_model_review",language="powershell")
         st.caption("Run from your historical-research working directory with paths to all three existing V10 run folders. The program needs monthly CSV files. If you run from the cloned app repository, supply absolute paths to your local V10 data.")
+
+elif page=="Forward Monitoring":
+    st.title("V10 Forward Monitoring")
+    st.caption("Frozen Recovery rolling-60 · paper research observations only")
+    st.warning("The live dashboard does not run the V10 model, create scheduled signals, or place trades. Generate immutable snapshots and matured-outcome reports offline, then upload the reports here for inspection.")
+    st.markdown("#### Frozen research protocol")
+    protocol=pd.DataFrame([
+        {"Setting":"Strategy","Value":"Recovery ridge, 60-month rolling training"},
+        {"Setting":"Feature set","Value":"7 frozen Recovery features (V10)"},
+        {"Setting":"Ridge alpha","Value":"50"},
+        {"Setting":"Minimum training history","Value":"24 mature monthly signal dates"},
+        {"Setting":"Evaluation horizon","Value":"21 trading sessions"},
+        {"Setting":"Portfolio research selection","Value":"Top 2 stocks per retrospective sector"},
+        {"Setting":"Reference turnover fee","Value":"25 basis points"},
+        {"Setting":"Historical universe","Value":"107 retrospectively chosen stocks; CHRD, NCMI, NWE excluded"},
+    ])
+    st.dataframe(protocol,hide_index=True,use_container_width=True)
+    st.info("No forward evidence is available to this dashboard until you upload a report produced from previously recorded, matured snapshots. An uploaded file is session-only and is not independently verified evidence of when it was recorded.")
+    uploaded_forward=st.file_uploader("Upload forward_monitoring_report.json",
+                                     type=["json"],key="forward_report_upload")
+    if uploaded_forward is not None:
+        try:
+            import json
+            raw=uploaded_forward.getvalue()
+            if len(raw)>2_000_000:
+                raise ValueError("File exceeds 2 MB")
+            summary=json.loads(raw)
+            if not isinstance(summary,dict) or summary.get("status")!="FORWARD_OBSERVATION_ONLY":
+                raise ValueError("Not a compatible forward observation report")
+            observations=summary.get("observations")
+            if not isinstance(observations,list) or summary.get("matured_signal_dates")!=len(observations):
+                raise ValueError("Inconsistent observation count")
+            st.metric("Matured signal dates",len(observations))
+            if observations:
+                table=pd.DataFrame(observations)
+                required={"signal_date","maturity_date","n_stocks","rank_ic",
+                          "forecast_mae_pp","zero_forecast_mae_pp",
+                          "ml_selected_mean_excess_pp","simple_selected_mean_excess_pp"}
+                if not required.issubset(table.columns) or table.signal_date.duplicated().any():
+                    raise ValueError("Missing or repeated forward observation dates")
+                st.dataframe(table.sort_values("signal_date"),hide_index=True,
+                             use_container_width=True)
+                clean=table[["rank_ic","forecast_mae_pp","zero_forecast_mae_pp"]].copy()
+                for col in clean:
+                    clean[col]=pd.to_numeric(clean[col],errors="raise")
+                st.metric("Mean recorded rank IC",f"{clean.rank_ic.mean():+.3f}"
+                          if clean.rank_ic.notna().any() else "Unavailable")
+                st.caption("Mean rank IC averages completed observation dates; successive 21-session labels may overlap. Selected-name excess return figures are descriptive, before execution and costs, and not portfolio CAGR.")
+            else:
+                st.info("No matured forward signals yet. Do not substitute historical backtests.")
+        except (ValueError,TypeError,KeyError) as exc:
+            st.error(f"Unable to display forward report: {exc}")
+    with st.expander("Run the offline forward ledger"):
+        st.code("python .\\v10_forward.py snapshot\npython .\\v10_forward.py settle\npython .\\v10_forward.py report --report-file v10_forward_monitoring_report.json",language="powershell")
+        st.caption("Snapshots must use recently refreshed price data and are saved exactly once per month. They cannot be backfilled retrospectively as forward predictions. Outcomes are recorded only after 21 sessions.")
 
 elif page=="Overview":
     st.title("Adaptive Alpha")
