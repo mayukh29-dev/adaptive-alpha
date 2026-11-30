@@ -83,6 +83,22 @@ python .\\v10_sector_attribution.py --master data/master_110.csv --monthly v10_r
 
 Review `v10_integrity_audit/price_anomalies_to_review.csv` and `price_coverage.csv`; every flagged return needs an independently checked source and corporate-action disposition, even if ultimately genuine. Do not fill missing prices or rewrite extreme movements without documentation. The sector script fails on missing securities, missing months, wrong holdings counts, or unreconciled portfolio returns. It produces monthly, annual and aggregate **additive percentage-point contributions**, not actual sector-index performance or investable sector returns. Historical sector membership and the retrospective universe still require independent auditing.
 
+## V10 sector-matched benchmark experiment
+
+Use `research/v10_matched_benchmark.py` to compare Recovery rolling-60 against **three matched controls**: the existing V10 simple Recovery rule on exactly the same months; 500 seeded random portfolios (2 signal-date eligible stocks per retrospective sector); and an all-eligible-stock basket equal-weighted across 11 sectors. SPY is also included. Random controls use the same monthly dates, sector starting weights and turnover-cost formula, **but not equal realized turnover**. The all-eligible sector basket holds more stocks and is only a broader exposure baseline.
+
+The benchmark program uses `v10_walkforward.features_for_panel` to enforce the same signal-date eligibility features as the model, matches the model's `n_eligible` values and fails on unobserved future closes (rather than survivorship-filtering stocks). Results are *provisional* due to historical price anomalies, retrospective universe and sector assignment, and a previously consulted 2023+ evaluation period.
+
+From the local `adaptive_alpha_v8_2` directory where `backtest_v82.py`, `v10_walkforward.py`, `history/`, and `data/master_110.csv` are already present:
+
+```powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_matched_benchmark.py" -OutFile ".\\v10_matched_benchmark.py"
+python .\\v10_matched_benchmark.py --source v10_rolling_60 --split test --simulations 500 --seed 2026 --cost-bps 10
+```
+
+Inspect `v10_matched_benchmarks/benchmark_summary.json`, `random_sector_portfolios.csv`, and `eligible_sector_basket_monthly.csv`. **Do not compare these results with external benchmarks from different dates or claim statistical significance solely from the percentage of randomized simulations beaten.** The underlying price audit must be completed before headline claims.
+
 ## Research and disclosure
 
 The historical performance (2016-08-01 to 2026-11-13) is an **unaudited price-only proxy**, not a historical replay of production Adaptive Alpha V7 fundamentals. The 109-stock universe was selected retrospectively, introducing survivorship/selection bias. Some benchmark return outliers and vendor adjusted prices remain to be audited. No point-in-time fundamentals were used. Execution and transaction costs are approximate.
