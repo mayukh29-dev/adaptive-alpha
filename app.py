@@ -12,6 +12,7 @@ import score_history as score_history_engine
 import watchlist as watchlist_engine
 import sector_discovery as sector_discovery_engine
 import prediction as prediction_engine
+import research_report as research_report_engine
 
 st.set_page_config(page_title="Adaptive Alpha | Research Terminal", page_icon="📈", layout="wide")
 st.markdown("""<style>
@@ -32,7 +33,7 @@ st.sidebar.markdown("## ◈ ADAPTIVE ALPHA")
 st.sidebar.caption("Stock research beta · adjusted daily closes")
 advanced_mode=st.sidebar.toggle("Advanced research",value=False,help="Show technical research tools and unaudited historical comparisons.")
 if advanced_mode:
-    page=st.sidebar.radio("Navigation",["Stock Scores","Overview","Live Market","Strategy Explorer",
+    page=st.sidebar.radio("Navigation",["Stock Scores","Research Validation","Overview","Live Market","Strategy Explorer",
         "Predictive Watchlist","Strategy benchmarks","Stock research agent","Methodology"])
     st.sidebar.warning("Historical research returns are unaudited and not independently predictive.")
 else:
@@ -593,6 +594,54 @@ if page=="Stock Scores":
         st.caption("Watchlists remain in Streamlit session memory only; they may disappear after refresh, disconnect, or app restart. No cross-device sync.")
 
     st.caption("Adaptive Alpha · Research beta · Not investment advice. Advanced tools are in the sidebar.")
+
+elif page=="Research Validation":
+    st.title("Research Validation Lab")
+    st.caption("Reproducible V10 experiment review · historical research only · no live trading signals.")
+    st.warning("The 2023+ comparison period was repeatedly inspected during development. It is not an untouched test, and backtest CAGR does not establish forecasting skill.")
+    st.subheader("Load local V10 model-review results")
+    st.write("Run \`research/v10_model_review.py\` against your local expanding, rolling-36, and rolling-60 experiment outputs. Upload its \`review_summary.json\` here to inspect the evidence. The browser upload is not saved to GitHub or the Streamlit filesystem.")
+    uploaded=st.file_uploader("Choose review_summary.json",type=["json"],key="v10_review_upload")
+    review=None
+    if uploaded is not None:
+        try:
+            review=research_report_engine.load_review_json(uploaded)
+            st.success("V10 review artifact parsed. Model remains experimental; upload does not certify research.")
+        except (ValueError,TypeError,OSError) as exc:
+            st.error(f"Unable to read V10 report: {exc}")
+    st.markdown("#### Research readiness")
+    checks=research_report_engine.research_readiness(review)
+    st.dataframe(pd.DataFrame(checks),hide_index=True,use_container_width=True)
+    st.info("Forecast recommendations remain withheld while data quality, point-in-time universe, independent evaluation and inference parity checks are unresolved.")
+    if review is not None:
+        st.markdown("#### Validation-period results (2021–2022)")
+        st.dataframe(research_report_engine.split_table(review,"validation_2021_2022"),
+                     hide_index=True,use_container_width=True)
+        st.markdown("#### Previously consulted results (2023 onward)")
+        st.dataframe(research_report_engine.split_table(review,"previously_consulted_2023_onward"),
+                     hide_index=True,use_container_width=True)
+        concentration=review.get("recovery_rolling60_concentration")
+        st.markdown("#### Recovery rolling-60 return concentration")
+        if isinstance(concentration,dict):
+            top=concentration.get("top_contributors")
+            cases=concentration.get("neutralization_scenarios")
+            if isinstance(top,list) and top:
+                st.caption("Gross additive portfolio contribution in percentage points, not standalone stock returns.")
+                st.dataframe(pd.DataFrame(top),hide_index=True,use_container_width=True)
+            if isinstance(cases,list) and cases:
+                st.caption("Ex-post neutralization is a sensitivity diagnostic, NOT a tradable strategy.")
+                st.dataframe(pd.DataFrame(cases),hide_index=True,use_container_width=True)
+        else:
+            st.warning("Recovery rolling-60 attribution not included. Run the separate attribution analysis.")
+        with st.expander("Research caveats recorded in the report"):
+            for warning in review.get("warnings",[]):
+                st.write(f"• {warning}")
+        st.download_button("Export validation-period comparison",
+            data=research_report_engine.split_table(review,"validation_2021_2022").to_csv(index=False).encode("utf-8"),
+            file_name="adaptive_alpha_v10_validation_comparison.csv",mime="text/csv")
+    with st.expander("How to produce the report locally"):
+        st.code("python research/v10_model_review.py --expanding v10_walkforward_output --rolling-36 v10_rolling_36 --rolling-60 v10_rolling_60 --output v10_model_review",language="powershell")
+        st.caption("Run from your historical-research working directory with paths to all three existing V10 run folders. The program needs monthly CSV files. If you run from the cloned app repository, supply absolute paths to your local V10 data.")
 
 elif page=="Overview":
     st.title("Adaptive Alpha")
