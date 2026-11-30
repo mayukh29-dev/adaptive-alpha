@@ -53,6 +53,20 @@ streamlit run app.py
 3. Select **mayukh29-dev/adaptive-alpha**, branch **main**, main file **app.py**.
 4. Deploy and use the actual URL assigned by Streamlit.
 
+## Accelerated Advanced Research: reproducibility before prediction
+
+Advanced Research now includes a **Research Validation** page. Run `research/v10_model_review.py` locally against your expanding, rolling-36 and rolling-60 V10 output folders, then upload the generated `v10_model_review/review_summary.json` in the Streamlit **Research Validation** page. The upload is a session view, not a published model or a server-side history archive.
+
+The lab distinguishes **2021–2022 validation-period results** from **previously consulted 2023-onward research results**, provides any available recovery rolling-60 stock-concentration analysis, and shows an explicit evidence checklist. Parsing a report does **not** approve a model for live prediction. The public prediction interface remains gated on data integrity, truly independent forward/holdout evidence, the full historical universe audit, and V10-feature/inference parity.
+
+**Accelerated execution plan (planning target, not guarantee):**
+1. Reconcile historical price outliers, dividends/splits, universe membership, and data provenance; finish V10 experiment comparisons and concentration review.
+2. Produce frozen versioned research artifacts with reproducible run settings, strategy monthly returns, audit log, and benchmark comparisons.
+3. Integrate only validated artifacts into the advanced backtesting terminal; package inference separately and test feature parity.
+4. Conduct external-user QA, vendor failure handling, secure deployment, performance checks and paper-forward monitoring.
+
+Do not publish historical CAGR from the retrospectively selected universe as proof of predictive skill, or enable Buy/Hold/Sell labels until independent evidence warrants it. Price data and the locally generated V10 outputs are NOT in this GitHub repository.
+
 ## Research and disclosure
 
 The historical performance (2016-08-01 to 2026-11-13) is an **unaudited price-only proxy**, not a historical replay of production Adaptive Alpha V7 fundamentals. The 109-stock universe was selected retrospectively, introducing survivorship/selection bias. Some benchmark return outliers and vendor adjusted prices remain to be audited. No point-in-time fundamentals were used. Execution and transaction costs are approximate.
