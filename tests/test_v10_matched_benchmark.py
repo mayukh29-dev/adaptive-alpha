@@ -6,7 +6,7 @@ import pandas as pd
 
 from research.v10_matched_benchmark import (
     FEATURE_NAMES, aligned_months, compare, eligible_on_date,
-    portfolio_path, weights_for,
+    portfolio_path, weights_for, recost_monthly,
 )
 
 
@@ -53,6 +53,17 @@ class MatchedBenchmarkTests(unittest.TestCase):
         summary=compare(self.log,self.log.copy(),eligible,[first,second])
         self.assertEqual(summary["random_control"]["simulations"],2)
         self.assertEqual(summary["recovery_ml"]["months"],2)
+
+    def test_cost_repricing_applies_to_model_and_baseline(self):
+        monthly=self.log.copy()
+        recost=recost_monthly(monthly,10.,25.)
+        expected=monthly.strategy_return.to_numpy() - monthly.turnover.to_numpy()*.0015
+        np.testing.assert_allclose(recost.strategy_return,expected)
+        np.testing.assert_allclose(monthly.strategy_return,[.01,.02])
+        with self.assertRaises(ValueError):
+            recost_monthly(monthly,10.,-5.)
+        with self.assertRaises(ValueError):
+            recost_monthly(monthly.drop(columns="turnover"),10.,25.)
 
     def test_missing_future_price_is_not_silently_filtered(self):
         prices=self.prices.copy()
