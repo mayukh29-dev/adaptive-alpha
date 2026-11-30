@@ -133,6 +133,25 @@ def aligned_months(model, prices, features, sectors):
     return months
 
 
+def recost_monthly(frame, source_cost_bps, target_cost_bps):
+    """Reprice stored net returns; no model refit, reselection, or slippage modeling."""
+    if not (np.isfinite(source_cost_bps) and np.isfinite(target_cost_bps)
+            and source_cost_bps >= 0 and target_cost_bps >= 0):
+        raise ValueError("Costs must be finite and nonnegative")
+    if not {"strategy_return", "turnover"}.issubset(frame.columns):
+        raise ValueError("Stored strategy requires net return and turnover")
+    result=frame.copy()
+    returns=pd.to_numeric(result.strategy_return,errors="raise").to_numpy(dtype=float)
+    turns=pd.to_numeric(result.turnover,errors="raise").to_numpy(dtype=float)
+    if not np.isfinite(returns).all() or not np.isfinite(turns).all() or (turns<0).any():
+        raise ValueError("Invalid stored returns or turnover")
+    adjusted=returns-turns*(target_cost_bps-source_cost_bps)/10000
+    if np.any(adjusted<=-1):
+        raise ValueError("Adjusted monthly return at or below -100%")
+    result["strategy_return"]=adjusted
+    return result
+
+
 def compare(model, simple, baskets, random_paths):
     if list(model.signal_date)!=list(simple.signal_date):
         raise ValueError("Model and rule baseline dates are not aligned")
@@ -168,19 +187,32 @@ def main():
     p.add_argument("--simulations",type=int,default=500)
     p.add_argument("--seed",type=int,default=2026)
     p.add_argument("--cost-bps",type=float,default=10.)
+    p.add_argument("--source-cost-bps",type=float,default=10.,
+                   help="Original cost embedded in stored V10 monthly returns")
     p.add_argument("--exclude-tickers",nargs="*",default=["NWE","CHRD","NCMI"])
     args=p.parse_args()
-    if args.simulations<1 or args.cost_bps<0:
+    if args.simulations<1 or args.cost_bps<0 or args.source_cost_bps<0:
         p.error("simulations must be positive and cost-bps nonnegative")
     import backtest_v82 as bt
     import v10_walkforward as v10
     sectors={r["ticker"]:r["sector"] for r in bt.read_master(args.master)
              if r["ticker"] not in args.exclude_tickers}
     source=Path(args.source)
+    evaluation_file=source/"evaluation.json"
+    if not evaluation_file.exists():
+        raise ValueError("Source evaluation.json required to verify stored return costs")
+    evaluation=json.loads(evaluation_file.read_text(encoding="utf-8"))
+    recorded_cost=evaluation.get("cost_bps")
+    if type(recorded_cost) not in (int,float) or not np.isfinite(recorded_cost):
+        raise ValueError("Source evaluation.json lacks valid cost_bps")
+    if not np.isclose(float(recorded_cost),args.source_cost_bps,atol=1e-10):
+        raise ValueError(f"Stored results used {recorded_cost} bps, not {args.source_cost_bps} bps")
     model=pd.read_csv(source/"recovery_monthly.csv")
     simple=pd.read_csv(source/"recovery_baseline_monthly.csv")
     model=model.loc[model.split==args.split].reset_index(drop=True)
     simple=simple.loc[simple.split==args.split].reset_index(drop=True)
+    model=recost_monthly(model,args.source_cost_bps,args.cost_bps)
+    simple=recost_monthly(simple,args.source_cost_bps,args.cost_bps)
     if model.empty or simple.empty:
         raise ValueError("Selected split has no monthly observations")
     if len(model)!=len(simple) or list(model.signal_date)!=list(simple.signal_date):
@@ -204,11 +236,16 @@ def main():
     doc={
         "status":"UNVALIDATED / RETROSPECTIVELY SELECTED UNIVERSE",
         "period":args.split,"source":str(source),"simulations":args.simulations,
-        "seed":args.seed,"cost_bps":args.cost_bps,"excluded":sorted(args.exclude_tickers),
+        "seed":args.seed,"cost_bps":args.cost_bps,
+        "source_cost_bps":args.source_cost_bps,
+        "reprice_method":"algebraic turnover-fee adjustment without refitting or reselection",
+        "excluded":sorted(args.exclude_tickers),
         "matched_results":report,
         "warnings":[
             "Matched sector constraints use retrospective sector assignments",
             "Eligible stocks require V10 signal-date feature completeness; a missing future close causes a hard failure, never silent future filtering",
+            "All strategy and control returns use the requested modeled bps fee; stored model/rule returns adjusted algebraically using turnover",
+            "Cost sensitivity does not rerun selection or model fitting; spreads, slippage, impact and taxes excluded",
             "Random controls match selection count, sector weights, dates and cost FORMULA but not identical turnover or execution",
             "Equal-sector eligible basket matches sector weight but holds a different number of stocks",
             "Historical adjusted prices and outliers remain subject to audit",
