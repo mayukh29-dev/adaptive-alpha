@@ -107,6 +107,31 @@ python .\\v10_matched_benchmark.py --source v10_rolling_60 --split test --simula
 
 Inspect `v10_matched_benchmarks/benchmark_summary.json`, `random_sector_portfolios.csv`, and `eligible_sector_basket_monthly.csv`. **Do not compare these results with external benchmarks from different dates or claim statistical significance solely from the percentage of randomized simulations beaten.** The underlying price audit must be completed before headline claims.
 
+## Safe forward-history refresh (separate from V10 historical research)
+
+Historical local files must be in \`history/TICKER.csv\` with exactly \`date,adj_close\` columns, matching \`backtest_v82.load_prices\`. To refresh after the original November 13, 2026 cutoff, use \`research/refresh_v10_history.py\`. This script **does not modify history/**. It stages Yahoo Finance adjusted-close extensions and refuses to promote until all 108 files (SPY and the 107 research stocks) pass overlap, schema, finite/positive price, date, and latest-calendar checks. An overlap change greater than 0.5% blocks staging and requires manual verification of splits/dividends or vendor revisions; smaller changes are recorded in the manifest and existing historical values are preserved.
+
+Run from your local \`adaptive_alpha_v8_2\` working directory:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/refresh_v10_history.py" -OutFile ".\refresh_v10_history.py"
+
+# Downloads recent vendor closes to a NEW staging directory. Does NOT alter history/.
+python .\refresh_v10_history.py --history history --master data/master_110.csv --staging v10_refresh_staging
+
+# Inspect staging report and any blocked ticker before promoting.
+Get-Content .\v10_refresh_staging\manifest.json
+
+# Only if manifest has READY_FOR_REVIEW, promote into a DIFFERENT directory:
+python .\refresh_v10_history.py --apply --history history --master data/master_110.csv --staging v10_refresh_staging --target forward_history
+
+# Use separate refreshed inputs for prospective monitoring. Never edit historical history/.
+python .\v10_forward.py snapshot --history forward_history
+\`\`\`
+
+**Do not use the new forward_history as a silently revised historical backtest.** Vendor adjusted-close revisions can change past observations; overlaps beyond tolerance must be adjudicated independently rather than relaxed or ignored. Partial downloads do not get promoted. Every stage requires a new directory; after blocked downloads, retain its manifest for the audit and choose a fresh \`--staging\` name for another attempt. The safety gate can block because of vendor rate limits, unavailable tickers, or inconsistent market calendars. Missing stock quotes, delisting cash flows, and point-in-time security membership still need separate treatment. There is no independent exchange-licensed or third-party timestamp attestation.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
