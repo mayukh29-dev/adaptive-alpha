@@ -21,10 +21,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from refresh_v10_history import (
-    read_prices, normalize_vendor, sha256, symbols_from_master, write_csv
-)
-from diagnose_v10_revisions import ratio_diagnostics
+try:
+    from .refresh_v10_history import (
+        read_prices, normalize_vendor, sha256, symbols_from_master, write_csv
+    )
+    from .diagnose_v10_revisions import ratio_diagnostics
+except ImportError:
+    from refresh_v10_history import (
+        read_prices, normalize_vendor, sha256, symbols_from_master, write_csv
+    )
+    from diagnose_v10_revisions import ratio_diagnostics
 
 
 def align_history(old, vendor, ticker, max_residual_pct=0.05, max_factor_pct=5.0):
