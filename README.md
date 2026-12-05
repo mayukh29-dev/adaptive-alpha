@@ -132,6 +132,30 @@ python .\v10_forward.py snapshot --history forward_history
 
 **Do not use the new forward_history as a silently revised historical backtest.** Vendor adjusted-close revisions can change past observations; overlaps beyond tolerance must be adjudicated independently rather than relaxed or ignored. Partial downloads do not get promoted. Every stage requires a new directory; after blocked downloads, retain its manifest for the audit and choose a fresh \`--staging\` name for another attempt. The safety gate can block because of vendor rate limits, unavailable tickers, or inconsistent market calendars. Missing stock quotes, delisting cash flows, and point-in-time security membership still need separate treatment. There is no independent exchange-licensed or third-party timestamp attestation.
 
+### Uniform-factor price-revision investigation (22 blocked symbols)
+
+The December 2026 Yahoo re-download revealed 22 of 108 stocks with >0.5% differences on all 86 overlapping dates. A separate ratio diagnostic found *near-constant new/old scale factors* for each. This strongly suggests a provider adjustment-scale shift (possibly cumulative dividends) but does not verify any split or dividend independently. The original staged extension remains blocked.
+
+The separate \`research/stage_v10_rebased_forward.py\` builds **a complete independent candidate** by downloading all 108 symbols, estimating a constant per-stock factor from the overlap, applying that factor to each stock's entire old series and then appending the new provider observations. This prevents joining two different adjusted-price scales at the November 13 boundary. Every proposed factor and splice return is recorded. Irregular adjustments, >5% factors, missing symbols, or inconsistent last dates fail closed. It **does not modify** \`history/\` and requires explicit provisional-data acknowledgement before promotion. Factor uniformity is not evidence that the vendor's adjustments or original historical inputs were independently verified. Do not approve the output for headline performance claims.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/refresh_v10_history.py" -OutFile ".\refresh_v10_history.py"
+Invoke-WebRequest "$root/research/diagnose_v10_revisions.py" -OutFile ".\diagnose_v10_revisions.py"
+Invoke-WebRequest "$root/research/stage_v10_rebased_forward.py" -OutFile ".\stage_v10_rebased_forward.py"
+
+# Independent staging; does not touch the original history or the earlier stages
+python .\stage_v10_rebased_forward.py --history history --master data/master_110.csv --staging v10_rebase_staging
+
+# Examine manifest.json and especially largest factors and splice returns.
+Import-Csv .\v10_revision_diagnostics.csv | Sort-Object median_revision_pct
+
+# ONLY AFTER manually reviewing the complete candidate:
+python .\stage_v10_rebased_forward.py --apply --history history --master data/master_110.csv --staging v10_rebase_staging --target forward_history_provisional --acknowledge-provisional-data
+\`\`\`
+
+The output remains marked **PROVISIONAL_CORPORATE_ACTIONS_UNVERIFIED**. It is suitable for engineering checks only pending more rigorous market-data verification. No earlier forward snapshots can be re-created or changed with revised adjusted prices. If the staging directory already exists, use a new name; never overwrite the evidence.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
