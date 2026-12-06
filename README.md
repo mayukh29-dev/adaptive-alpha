@@ -251,6 +251,27 @@ Get-ChildItem .\v10_monitoring_logs\*.json | Sort-Object LastWriteTime -Descendi
 
 For regular use, Windows Task Scheduler can later run this read-only command with the correct working directory and Python executable; the task is **not installed or enabled** by these repository changes. OS scheduling and notification delivery remain separate opt-in setup steps. An unattended snapshot should not be enabled until the review/refresh process has trustworthy versioning, remote audit evidence, and market-data reconciliation.
 
+### Optional Windows read-only monitor scheduling
+
+The script \`research/v10_monitor_task.ps1\` provides an explicit-opt-in Windows Task Scheduler configuration. **Downloading it does not install anything.** Running with no options prints help; \`-RunOnce\` tests it; \`-Install\` creates a task that runs the read-only monitor every six hours (configurable \`-EveryHours\`), using the invoking PC's local clock and resolved Python executable. The actual eligibility is determined by the NYSE calendar and two-hour post-close buffer, not by the computer clock alone. \`-Status\` shows the task's next run and recent report, and \`-Remove\` unregisters it without deleting archived reports.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_monitor_task.ps1" -OutFile ".\v10_monitor_task.ps1"
+
+# Safe, local one-shot test (does not install)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\v10_monitor_task.ps1 -RunOnce
+
+# Explicit opt-in to local scheduling:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\v10_monitor_task.ps1 -Install -EveryHours 6
+powershell -NoProfile -ExecutionPolicy Bypass -File .\v10_monitor_task.ps1 -Status
+
+# To stop it:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\v10_monitor_task.ps1 -Remove
+\`\`\`
+
+Use the same Windows account that owns the project and verify that \`python.exe\` is the intended interpreter. Windows may require elevated permissions or an unlocked session depending on Task Scheduler policies. The scheduled task does not modify datasets, download prices, create snapshots, or email anyone. \`LastTaskResult=3\` means **action needed**, not a Python crash; \`2\` means a monitor error. All reports are stored locally under \`v10_monitoring_logs/\`. The user must choose an alert delivery method before remote notifications can be added.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
