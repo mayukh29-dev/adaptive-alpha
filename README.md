@@ -168,6 +168,27 @@ python .\v10_forward_parity.py --history forward_history_provisional --master da
 
 The expected output is \`PASS_REFERENCE_IMPLEMENTATION_PARITY\` with zero differing training rows, close numerical agreement on predictions, and matching selected holdings. If it errors, investigate; **do not** relax thresholds or label the model validated. This test compares two implementations using the same adjusted-price source; it does not audit price accuracy or prove investment performance.
 
+### Operational preflight before month-end recording
+
+The read-only gate \`research/v10_snapshot_preflight.py\` checks (a) complete 107-stock+SPY universe and latest closes, (b) date freshness, (c) a weekday business-month-end session, (d) **after 18:00 New York local time** on that session, (e) a complete 108-symbol provisional provenance manifest, matching master path, and matching candidate file SHA256 hashes, (f) no duplicate/chronologically out-of-order hash-verified snapshots, (g) original V10 feature eligibility and mature 21-session labels. It returns nonzero exit code 2 for BLOCKED. This is an operational gate, **not** an independent audit of historical split/dividend adjustments or a NYSE exchange-calendar certification.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_snapshot_preflight.py" -OutFile ".\v10_snapshot_preflight.py"
+Invoke-WebRequest "$root/research/v10_forward_operator.py" -OutFile ".\v10_forward_operator.py"
+Invoke-WebRequest "$root/research/v10_forward.py" -OutFile ".\v10_forward.py"
+
+# Run in local adaptive_alpha_v8_2 directory.
+python .\v10_snapshot_preflight.py --history forward_history_provisional
+# Default operator mode DOES NOT RECORD; runs the full gate only.
+python .\v10_forward_operator.py --history forward_history_provisional
+# Run ONLY after all gates pass on the applicable month-end, and after
+# verifying that these prices come from a newly reviewed data snapshot:
+python .\v10_forward_operator.py --history forward_history_provisional --record
+\`\`\`
+
+**Important:** The December 4, 2026 price dataset will correctly fail the month-end gate. The existing price manifest is version-specific: appending prices to it changes file hashes and causes provenance checks to fail. A future month-end requires an entirely new reviewed price dataset **with a new manifest**. Neither the operator runner nor the current repository automatically downloads new histories or copies the user's private local data to GitHub. No scheduled task or durable external timestamping has been activated. To make this unattended later, first implement and test a versioned month-end refresh, trusted NYSE calendar, failure notifications, external storage, and host scheduling. Do not turn off the provenance check to get a green result.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
