@@ -121,10 +121,26 @@ def stage(parent, master, staging, days=120, max_residual_pct=.05,
     symbols=symbols_from_master(master)
     parent_manifest,prior_record=verify_parent(parent,symbols)
     now=now or datetime.now(timezone.utc)
+    # Exchange calendar gate precedes all provider traffic.
+    try:
+        from .v10_nyse_calendar import readiness
+    except ImportError:
+        from v10_nyse_calendar import readiness
+    old_spy=read_prices(parent/"SPY.csv").index[-1]
+    calendar=readiness(now,str(old_spy.date()))
+    if calendar["status"]=="NO_COMPLETED_NEW_SESSION":
+        print(json.dumps(calendar,indent=2))
+        return calendar
     probe=probe_new_spy_session(parent,days,now)
     if probe["status"]=="NO_NEW_MARKET_SESSION":
         print(json.dumps(probe,indent=2))
         return probe
+    completed_cutoff=pd.Timestamp(calendar["latest_completed_session"])
+    provider_spy=pd.Timestamp(probe["provider_spy_date"])
+    if provider_spy>completed_cutoff:
+        raise ValueError(
+            f"SPY vendor includes {provider_spy.date()} before the NYSE "
+            f"post-close settlement window; latest completed {completed_cutoff.date()}")
     print(json.dumps(probe,indent=2),flush=True)
     staging.mkdir(parents=True)
     records=[]
@@ -137,6 +153,9 @@ def stage(parent, master, staging, days=120, max_residual_pct=.05,
             raw=yf.Ticker(ticker).history(start=start,interval="1d",
                 auto_adjust=True,actions=False,repair=False)
             fresh=normalize_vendor(raw,ticker)
+            if fresh.index[-1]>completed_cutoff:
+                raise ValueError(f"{ticker}: vendor supplied incomplete-session observation "
+                                 f"{fresh.index[-1].date()}; completed cutoff {completed_cutoff.date()}")
             if fresh.index.max().date()>now.date():
                 raise ValueError("Vendor contains a future-dated price")
             combined,metrics=validate_candidate(parent,fresh,ticker,
