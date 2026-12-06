@@ -38,9 +38,15 @@ def main():
                    help="Explicitly allow write-once snapshot after passing full preflight")
     args=p.parse_args()
     base=Path(__file__).resolve().parent
-    outcome=run_pair(sys.executable,base/"v10_snapshot_preflight.py",
-                     base/"v10_forward.py",args.history,args.master,args.ledger,
-                     record=args.record)
+    try:
+        outcome=run_pair(sys.executable,base/"v10_snapshot_preflight.py",
+                         base/"v10_forward.py",args.history,args.master,args.ledger,
+                         record=args.record)
+    except RuntimeError as exc:
+        # Preflight exit 2 is an expected BLOCKED state, not a Python crash.
+        # Preserve the nonzero exit for scheduled operators.
+        print(f"BLOCKED: {exc}",file=sys.stderr)
+        raise SystemExit(2) from None
     print(outcome)
 
 
