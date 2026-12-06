@@ -17,7 +17,7 @@ class ParityReferenceTests(unittest.TestCase):
         # Research scripts use local-only backtest_v82; CI doesn't ship it.
         # Unit-test the date/label selection with minimal dependency doubles.
         from types import SimpleNamespace
-        days=pd.bdate_range("2020-01-01",periods=360)
+        days=pd.bdate_range("2020-01-01",periods=900)
         prices=pd.DataFrame({"SPY":np.linspace(100,120,len(days)),
                              "AAA":np.linspace(50,80,len(days))},index=days)
         monthends=prices.index.to_series().groupby(prices.index.to_period("M")).last().tolist()
