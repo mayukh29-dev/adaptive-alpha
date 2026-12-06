@@ -1,5 +1,6 @@
 import os
 import re
+from pathlib import Path
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -33,11 +34,11 @@ st.sidebar.markdown("## ◈ ADAPTIVE ALPHA")
 st.sidebar.caption("Stock research beta · adjusted daily closes")
 advanced_mode=st.sidebar.toggle("Advanced research",value=False,help="Show technical research tools and unaudited historical comparisons.")
 if advanced_mode:
-    page=st.sidebar.radio("Navigation",["Stock Scores","Research Validation","Forward Monitoring","Overview","Live Market","Strategy Explorer",
+    page=st.sidebar.radio("Navigation",["Stock Scores","Research Status","Research Validation","Forward Monitoring","Overview","Live Market","Strategy Explorer",
         "Predictive Watchlist","Strategy benchmarks","Stock research agent","Methodology"])
     st.sidebar.warning("Historical research returns are unaudited and not independently predictive.")
 else:
-    page="Stock Scores"
+    page=st.sidebar.radio("Navigation",["Stock Scores","Research Status"])
 
 @st.cache_data(ttl=900,show_spinner=False)
 def load_stock(ticker):
@@ -228,7 +229,49 @@ def market_live_panel(symbol, period, interval):
     except Exception:
         st.warning("Quote service temporarily unavailable. The rest of the dashboard remains usable.")
 
-if page=="Stock Scores":
+if page=="Research Status":
+    st.title("Adaptive Alpha | Research Status")
+    st.caption("Shared, read-only monitoring for every dashboard visitor")
+    st.info("This page shows only an explicitly published monitoring snapshot. It is not a live feed, a model recommendation, or a trading decision.")
+    try:
+        from public_monitor import read_public
+        published=read_public(Path(__file__).resolve().parent/"public"/"monitor_status.json")
+    except Exception:
+        published=None
+        st.error("The published research status is missing or invalid; no status is inferred.")
+    if published is None:
+        st.warning("No public monitoring snapshot has been published. The Windows monitor operates separately and does not automatically upload its reports.")
+    else:
+        observed=datetime.fromisoformat(published["observed_utc"].replace("Z","+00:00"))
+        now=datetime.now(timezone.utc)
+        days=(now-observed.astimezone(timezone.utc)).total_seconds()/86400
+        state=published["monitor_status"]
+        if days<0 or days>2:
+            st.warning(f"Published monitoring data is stale or future-dated (age {days:.1f} days). Do not treat it as current.")
+        a,b,c=st.columns(3)
+        a.metric("Published monitor state",state.replace("_"," ").title())
+        b.metric("Price data through",published["parent_spy_date"] or "Unavailable")
+        c.metric("Files verified",str(published["symbols_verified"]) if published["symbols_verified"] is not None else "Unavailable")
+        if state=="MONITOR_ERROR":
+            st.error("A local monitoring error was reported. Research data readiness is not established.")
+        elif state=="NEW_SESSION_DUE":
+            st.warning("A new NYSE session is ready for a reviewed price refresh; a new dataset has NOT been published.")
+        else:
+            st.success("No newer completed NYSE session was due when this snapshot was recorded.")
+        st.caption(f"Monitor observation (UTC): {published['observed_utc']}")
+        st.caption(f"Manual public publication (UTC): {published['published_utc']}")
+        st.caption("Research status: not independently validated. Hashes check file identity, not price accuracy.")
+        st.caption(published["publication_note"])
+        with st.expander("Published dataset provenance"):
+            st.write("Last completed scheduled NYSE session:",published["latest_completed_session"] or "Unavailable")
+            st.write("Next session after dataset:",published["next_session"] or "Unavailable")
+            st.code(published["source_sha256"],language="text")
+    st.divider()
+    st.subheader("Model research availability")
+    st.warning("V10 Recovery forward-model accuracy is not yet validated. Buy/Hold/Sell recommendations are not enabled.")
+    st.caption("Historical model implementation parity passed in a local audit on October 30, 2026; this page does not publish that audit as forward evidence.")
+
+elif page=="Stock Scores":
     st.title("Adaptive Alpha")
     st.caption("Three clear scores. One adjustable strategy. Research your stocks without the clutter.")
     st.caption("Price-only technical readings, not probabilities or Buy/Sell recommendations. Historical research is under Advanced research in the sidebar.")
