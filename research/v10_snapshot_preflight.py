@@ -39,15 +39,22 @@ def market_close_ready(last_session, captured_utc):
 
 def inspect_provenance(history, master, sectors, prices, last):
     folder=Path(history)
-    manifest=folder/"provisional_rebase_manifest.json"
+    versioned=folder/"forward_version_manifest.json"
+    legacy=folder/"provisional_rebase_manifest.json"
+    manifest=versioned if versioned.is_file() else legacy
     if not manifest.is_file():
-        return False,"No promoted provisional_rebase_manifest.json in price directory"
+        return False,"No recognized price provenance manifest in directory"
     try:
         report=json.loads(manifest.read_text(encoding="utf-8"))
         if report.get("dataset_status")!="PROVISIONAL_CORPORATE_ACTIONS_UNVERIFIED":
             return False,"Unexpected dataset provenance status"
         if report.get("status")!="REVIEW_REQUIRED":
-            return False,"Original candidate wasn't reviewed/staged"
+            return False,"Price candidate wasn't reviewed/staged"
+        if manifest==versioned:
+            if report.get("format_version")!="forward-price-version-1":
+                return False,"Unrecognized versioned price manifest format"
+            if report.get("master_sha256")!=hashlib.sha256(Path(master).read_bytes()).hexdigest():
+                return False,"Master universe changed since dataset staging"
         if report.get("symbols_staged")!=EXPECTED or report.get("symbols_expected")!=EXPECTED:
             return False,"Provenance does not cover all 108 symbols"
         items=report.get("items",[])
@@ -76,7 +83,9 @@ def inspect_provenance(history, master, sectors, prices, last):
             return False,"Prices were modified after provenance manifest; require a newly audited dataset version"
     except (KeyError,ValueError,TypeError,OSError) as exc:
         return False,f"Provenance unreadable: {exc}"
-    return True,"Full 108-symbol provisional stage manifest present (not independent price certification)"
+    variant="Versioned" if manifest==versioned else "Original provisional"
+    return True,(variant+" 108-symbol manifest and file hashes verified; "
+                 "corporate actions remain independently unverified")
 
 
 def ledger_check(ledger, signal_date):
