@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from research.v10_forward import (
-    PROTOCOL_VERSION, HORIZON, assert_recent_asof, canonical_bytes,
+    PROTOCOL_VERSION, HORIZON, assert_recent_asof, assert_month_end_signal, canonical_bytes,
     digest, read_verified, settle_record, summarize_outcomes, write_once,
 )
 
@@ -30,6 +30,12 @@ class ForwardLedgerTests(unittest.TestCase):
             target.write_text(modified)
             with self.assertRaisesRegex(ValueError,"hash"):
                 read_verified(target)
+
+    def test_midmonth_snapshot_rejected(self):
+        with self.assertRaisesRegex(ValueError,"not a business-month-end"):
+            assert_month_end_signal(pd.Timestamp("2026-12-04"))
+        self.assertEqual(assert_month_end_signal(pd.Timestamp("2026-12-31")),
+                         pd.Timestamp("2026-12-31"))
 
     def test_stale_and_future_data_rejected(self):
         dates=pd.bdate_range("2026-11-10",periods=3)
