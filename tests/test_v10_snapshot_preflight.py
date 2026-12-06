@@ -4,6 +4,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
+from types import SimpleNamespace
+import sys
 
 import numpy as np
 import pandas as pd
@@ -48,10 +50,12 @@ class PreflightTests(unittest.TestCase):
                              for k in sectors},index=dates)
         prices["SPY"]=100.
         now=datetime(2026,3,1,tzinfo=timezone.utc)
-        with patch("research.v10_snapshot_preflight.inspect_provenance",
-                   return_value=(True,"provisional verified")):
-            report=evaluate(prices,sectors,now,"history","master","ledger",
-                            feature_check=False)
+        with patch.dict(sys.modules,{"v10_forward":__import__("research.v10_forward",fromlist=["*"]),
+                                     "v10_walkforward":SimpleNamespace()}):
+            with patch("research.v10_snapshot_preflight.inspect_provenance",
+                       return_value=(True,"provisional verified")):
+                report=evaluate(prices,sectors,now,"history","master","ledger",
+                                feature_check=False)
         self.assertEqual(report["status"],"BLOCKED")
         self.assertTrue(any(not x["ok"] for x in report["checks"]))
 
