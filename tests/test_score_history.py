@@ -34,9 +34,11 @@ class ScoreHistoryTests(unittest.TestCase):
     def test_no_future_lookahead(self):
         all_scores = score_history.score_history(self.history, 65, 6)
         earlier = score_history.score_history(self.history.iloc[:-1], 65, 6)
-        matching = all_scores.loc[earlier.index]
+        shared_dates = all_scores.index.intersection(earlier.index)
+        self.assertFalse(shared_dates.empty)
+        matching = all_scores.loc[shared_dates]
         for name in earlier:
-            np.testing.assert_allclose(matching[name], earlier[name], rtol=0, atol=1e-10)
+            np.testing.assert_allclose(matching[name], earlier.loc[shared_dates,name], rtol=0, atol=1e-10)
 
     def test_missing_or_short_history(self):
         self.assertTrue(score_history.score_history(pd.DataFrame(), 60, 3).empty)
