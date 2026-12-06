@@ -214,6 +214,28 @@ python .\v10_forward_operator.py --history forward_history_versions/v10_dec_cand
 
 A complete monthly price refresh remains subject to independent dividends/splits reconciliation and US exchange-calendar checks. This code **does not** schedule jobs, send notifications, verify corporate actions independently, or provide external timestamps. Never create a supposed historical prospective snapshot by backfilling an earlier month-end date. If provider adjustments exceed bounds or a ticker lacks data, the stage becomes BLOCKED and promotion fails.
 
+### NYSE-aware V10 data-refresh gating
+
+\`research/v10_nyse_calendar.py\` uses \`pandas_market_calendars\` to determine actual NYSE sessions, holidays, scheduled early closes and the last NYSE trading session of each month. A two-hour safety buffer after the **scheduled** close must elapse before the pipeline considers a session completed. The price refresh checks the calendar before any provider call, and rejects data dated after the last completed eligible session. Both the read-only preflight and the direct \`v10_forward.py snapshot\` command use the exchange-calendar month-end gate; the pre-existing weekday-only check is no longer the recording authority.
+
+\`\`\`powershell
+python -m pip install pandas_market_calendars
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_nyse_calendar.py" -OutFile ".\v10_nyse_calendar.py"
+Invoke-WebRequest "$root/research/v10_versioned_refresh.py" -OutFile ".\v10_versioned_refresh.py"
+Invoke-WebRequest "$root/research/v10_snapshot_preflight.py" -OutFile ".\v10_snapshot_preflight.py"
+Invoke-WebRequest "$root/research/v10_forward.py" -OutFile ".\v10_forward.py"
+
+# Read-only timetable. No provider or ledger mutation:
+python .\v10_nyse_calendar.py --parent-spy-date 2026-12-04
+# Safe trial: if NYSE has no newer completed session, no network call or stage:
+python .\v10_versioned_refresh.py stage --parent forward_history_provisional --staging v10_refresh_stage_dec_02
+# Immutable recording remains opt-in, and blocked for non-month-end:
+python .\v10_forward_operator.py --history forward_history_provisional
+\`\`\`
+
+The calendar is a published **schedule**, not a live exchange status or a verified vendor settlement feed. Unschedulable emergency closures require independent review. No scheduler, data refresh automation, remote tamper-proof timestamp, or price-quality certification is activated yet; external corporate action reconciliation remains outstanding. Staging and promotion remain manual.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
