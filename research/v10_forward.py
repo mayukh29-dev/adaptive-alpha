@@ -97,6 +97,22 @@ def assert_recent_asof(prices, captured_utc, max_age_days=7):
     return last
 
 
+def assert_month_end_signal(last):
+    """Refuse early-month snapshots masquerading as monthly V10 rebalance.
+
+    Business-month-end is a conservative approximation; exchange holidays
+    falling on the final business day need a separately reviewed calendar.
+    """
+    day=pd.Timestamp(last).normalize()
+    expected=day+pd.offsets.BMonthEnd(0)
+    if day!=expected:
+        raise ValueError(
+            f"{day.date()} is not a business-month-end session "
+            f"(expected {expected.date()}); no midmonth V10 snapshot. "
+            "At exchange holidays, review the calendar rather than backdating.")
+    return day
+
+
 def eligibility(features, prices, sectors, date):
     """Use same complete-feature gating as V10 walk-forward. No later prices."""
     import v10_walkforward as v10
@@ -326,6 +342,7 @@ def main():
     if args.command=="snapshot":
         # Never permit retrospective creation of apparent forward forecasts.
         last=assert_recent_asof(prices,captured,args.max_age_days)
+        assert_month_end_signal(last)
         dest=directory/"snapshots"/f"{last.date()}.json"
         if dest.exists():
             raise FileExistsError(f"Snapshot already exists: {dest}")
