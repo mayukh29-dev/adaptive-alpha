@@ -272,6 +272,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\v10_monitor_task.ps1 -Remo
 
 Use the same Windows account that owns the project and verify that \`python.exe\` is the intended interpreter. Windows may require elevated permissions or an unlocked session depending on Task Scheduler policies. The scheduled task does not modify datasets, download prices, create snapshots, or email anyone. \`LastTaskResult=3\` means **action needed**, not a Python crash; \`2\` means a monitor error. All reports are stored locally under \`v10_monitoring_logs/\`. The user must choose an alert delivery method before remote notifications can be added.
 
+### Public Research Status for every Streamlit visitor
+
+The **Research Status** page is present in both simplified and advanced navigation. By default it displays **No public monitoring snapshot has been published**; it never reads the owner's local Windows paths. When \`public/monitor_status.json\` is intentionally committed to the deployed repository, every visitor sees the same versioned public status, recorded/published UTC times, 108-symbol coverage, and data staleness warnings. The dashboard never computes V10 Buy/Hold/Sell decisions or shows unvalidated forecasts as recommendations.
+
+A local monitor **does not** automatically publish its private logs. For a manual sanitized candidate, from the Windows project directory:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/public_monitor.py" -OutFile ".\public_monitor.py"
+
+# Your latest saved report is a local path, not a public URL.
+$report = Get-ChildItem ".\v10_monitoring_logs\v10_monitor_*.json" |
+    Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+python .\public_monitor.py --monitor-report $report.FullName --output ".\public_monitor_candidate.json"
+Get-Content ".\public_monitor_candidate.json" -Raw
+\`\`\`
+
+Review the JSON (it contains only allowlisted status, timestamp, session dates, coverage and SHA256; it excludes usernames, paths, ticker prices, model coefficients, and secret tokens). To publish, explicitly commit its contents to \`public/monitor_status.json\` in GitHub main, then allow Streamlit to redeploy. The local exporter refuses to overwrite an existing public candidate. **Publishing is manual; data displayed to visitors may be stale and is not independently audited.** We should only add authenticated automated publication after deciding who owns the publication account, its permissions, and a secure credential store. Never commit the original \`v10_monitoring_logs/\` directory to a public repository.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
