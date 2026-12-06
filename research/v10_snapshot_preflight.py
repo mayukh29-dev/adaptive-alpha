@@ -11,6 +11,7 @@ Use --history forward_history_provisional --ledger v10_forward_ledger.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,6 +54,19 @@ def inspect_provenance(history, master, sectors, prices, last):
         valid={x.get("ticker") for x in items if x.get("status")=="STAGED"}
         if valid!=set(sectors)|{"SPY"}:
             return False,"Provenance ticker set differs from frozen universe"
+        if Path(report.get("master_path", "")).resolve()!=Path(master).resolve():
+            return False,"Master file path differs from audited provenance"
+        # Staging promotion copies candidate bytes. Detect subsequent edits.
+        for row in items:
+            candidate=folder/(row["ticker"]+".csv")
+            if not candidate.is_file():
+                return False,f"Missing staged price file: {row['ticker']}"
+            h=hashlib.sha256()
+            with candidate.open("rb") as fh:
+                for chunk in iter(lambda:fh.read(1<<18),b""):
+                    h.update(chunk)
+            if h.hexdigest()!=row.get("candidate_sha256"):
+                return False,f"Price file no longer matches staged manifest: {row['ticker']}"
         manifest_latest=pd.Timestamp(report["spy_last_date"])
         if manifest_latest>last:
             return False,"Manifest claims prices later than the dataset"
