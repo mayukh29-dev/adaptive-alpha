@@ -342,7 +342,13 @@ def main():
     if args.command=="snapshot":
         # Never permit retrospective creation of apparent forward forecasts.
         last=assert_recent_asof(prices,captured,args.max_age_days)
-        assert_month_end_signal(last)
+        # The direct snapshot CLI must not bypass the same exchange calendar
+        # and 2-hour after-close gate used by the operational preflight.
+        try:
+            from research.v10_nyse_calendar import assert_complete_signal_session
+        except ImportError:
+            from v10_nyse_calendar import assert_complete_signal_session
+        assert_complete_signal_session(last,captured,require_month_end=True)
         dest=directory/"snapshots"/f"{last.date()}.json"
         if dest.exists():
             raise FileExistsError(f"Snapshot already exists: {dest}")
