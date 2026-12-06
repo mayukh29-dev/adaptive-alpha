@@ -78,6 +78,39 @@ def validate_candidate(parent, vendor, ticker, max_residual_pct, max_factor_pct)
     return proposed,metrics
 
 
+def probe_new_spy_session(parent, days, now, vendor_fetch=None):
+    """Read-only one-symbol probe; refuse expensive refresh if no new SPY day.
+
+    A weekday is not assumed to be an open US market session. The vendor must
+    actually supply an additional completed SPY daily close.
+    """
+    previous=read_prices(Path(parent)/"SPY.csv")
+    start=(previous.index[-1]-pd.Timedelta(days=days)).date().isoformat()
+    if vendor_fetch is None:
+        import yfinance as yf
+        def vendor_fetch(ticker, start):
+            return yf.Ticker(ticker).history(
+                start=start, interval="1d", auto_adjust=True,
+                actions=False, repair=False)
+    raw=vendor_fetch("SPY",start)
+    current=normalize_vendor(raw,"SPY")
+    last=current.index[-1]
+    if last.date()>now.date():
+        raise ValueError("SPY provider returned future-dated observations")
+    if last<=previous.index[-1]:
+        return {
+            "status":"NO_NEW_MARKET_SESSION",
+            "parent_spy_date":str(previous.index[-1].date()),
+            "provider_spy_date":str(last.date()),
+            "message":"No completed new SPY session; dataset and staging left unchanged.",
+        }
+    return {
+        "status":"NEW_MARKET_SESSION_AVAILABLE",
+        "parent_spy_date":str(previous.index[-1].date()),
+        "provider_spy_date":str(last.date()),
+    }
+
+
 def stage(parent, master, staging, days=120, max_residual_pct=.05,
           max_factor_pct=5., now=None):
     import yfinance as yf
@@ -87,8 +120,13 @@ def stage(parent, master, staging, days=120, max_residual_pct=.05,
         raise ValueError("Lookback must be 60–365 calendar days")
     symbols=symbols_from_master(master)
     parent_manifest,prior_record=verify_parent(parent,symbols)
-    staging.mkdir(parents=True)
     now=now or datetime.now(timezone.utc)
+    probe=probe_new_spy_session(parent,days,now)
+    if probe["status"]=="NO_NEW_MARKET_SESSION":
+        print(json.dumps(probe,indent=2))
+        return probe
+    print(json.dumps(probe,indent=2),flush=True)
+    staging.mkdir(parents=True)
     records=[]
     for idx,ticker in enumerate(symbols,1):
         row={"ticker":ticker,"status":"BLOCKED"}
@@ -97,7 +135,7 @@ def stage(parent, master, staging, days=120, max_residual_pct=.05,
             start=(previous.index[-1]-pd.Timedelta(days=days)).date().isoformat()
             print(f"[{idx}/{len(symbols)}] {ticker}: vendor from {start}",flush=True)
             raw=yf.Ticker(ticker).history(start=start,interval="1d",
-                auto_adjust=True,actions=False,repair=False,raise_errors=True)
+                auto_adjust=True,actions=False,repair=False)
             fresh=normalize_vendor(raw,ticker)
             if fresh.index.max().date()>now.date():
                 raise ValueError("Vendor contains a future-dated price")
