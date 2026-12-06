@@ -156,6 +156,18 @@ python .\stage_v10_rebased_forward.py --apply --history history --master data/ma
 
 The output remains marked **PROVISIONAL_CORPORATE_ACTIONS_UNVERIFIED**. It is suitable for engineering checks only pending more rigorous market-data verification. No earlier forward snapshots can be re-created or changed with revised adjusted prices. If the staging directory already exists, use a new name; never overwrite the evidence.
 
+### Forward versus original V10 implementation parity
+
+Before recording any month-end V10 snapshot, run the **historical audit only** using the already available provisional dataset. This audits feature causality, original V10 eligible training rows, mature 21-session excess-return labels, rolling-60 training boundaries, fitted ridge coefficients, eligible-stock predicted returns, and top-two-per-sector selections. It does not write to the forward prediction ledger or create backdated signals.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_forward_parity.py" -OutFile ".\v10_forward_parity.py"
+python .\v10_forward_parity.py --history forward_history_provisional --master data/master_110.csv --asof 2026-10-30 --output v10_parity_audit.json
+\`\`\`
+
+The expected output is \`PASS_REFERENCE_IMPLEMENTATION_PARITY\` with zero differing training rows, close numerical agreement on predictions, and matching selected holdings. If it errors, investigate; **do not** relax thresholds or label the model validated. This test compares two implementations using the same adjusted-price source; it does not audit price accuracy or prove investment performance.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
