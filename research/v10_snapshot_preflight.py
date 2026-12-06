@@ -133,12 +133,15 @@ def evaluate(prices, sectors, now, history, master, ledger,
     check("freshness",0<=age<=max_age_days,
           f"Price date {last.date()}, calendar age {age} days (allowed 0–{max_age_days})")
     try:
-        fw.assert_month_end_signal(last)
-        check("month_end",True,f"{last.date()} is weekday business-month-end")
-    except ValueError as exc:
-        check("month_end",False,str(exc))
-    ready,reason=market_close_ready(last,now)
-    check("market_close",ready,reason)
+        try:
+            from .v10_nyse_calendar import assert_complete_signal_session
+        except ImportError:
+            from v10_nyse_calendar import assert_complete_signal_session
+        assert_complete_signal_session(last,now,require_month_end=True)
+        check("nyse_month_end_and_close",True,
+              f"{last.date()} is actual NYSE month-end and beyond 2h post-close")
+    except (ValueError,RuntimeError,ImportError) as exc:
+        check("nyse_month_end_and_close",False,str(exc))
     valid_manifest,message=inspect_provenance(history,master,sectors,prices,last)
     check("provisional_provenance",valid_manifest,message)
     try:
