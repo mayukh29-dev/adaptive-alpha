@@ -89,7 +89,10 @@ def inspect_provenance(history, master, sectors, prices, last):
 
 
 def ledger_check(ledger, signal_date):
-    import v10_forward as fw
+    try:
+        from . import v10_forward as fw
+    except ImportError:
+        import v10_forward as fw
     folder=Path(ledger)/"snapshots"
     if not folder.exists():
         return True,"No prior snapshots recorded"
