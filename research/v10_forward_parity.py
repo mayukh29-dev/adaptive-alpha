@@ -79,7 +79,6 @@ def audit(prices, sectors, signal_date, atol=1e-9):
         b=sliced_features[field].loc[when]
         if not np.allclose(a,b,equal_nan=True,atol=atol,rtol=0):
             raise AssertionError(f"Future data affects recovery feature {field}")
-    x_ref,y_ref_count= None,None
     reference,ref_x,ref_y=reference_training(prices,source_features,sectors,when,v10)
     fwd_x,fwd_y,training_months=fw.monthly_training_examples(
         panel,sliced_features,sectors,when)
