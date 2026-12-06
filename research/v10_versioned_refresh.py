@@ -208,7 +208,7 @@ def promote(parent, master, staging, target, reviewed):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("command",choices=("stage","promote"))
+    p.add_argument("command",choices=("verify","stage","promote"))
     p.add_argument("--parent",default="forward_history_provisional")
     p.add_argument("--master",default="data/master_110.csv")
     p.add_argument("--staging",default="v10_forward_refresh_stage_01")
@@ -223,7 +223,17 @@ def main():
     parent=Path(a.parent);master=Path(a.master);staging=Path(a.staging)
     if not parent.is_dir() or not master.is_file():
         p.error("Missing parent dataset or master")
-    if a.command=="stage":
+    if a.command=="verify":
+        symbols=symbols_from_master(master)
+        path,record=verify_parent(parent,symbols)
+        print(json.dumps({"status":"PARENT_INTEGRITY_VERIFIED",
+                          "symbols_verified":len(symbols),
+                          "last_spy_date":record.get("spy_last_date"),
+                          "manifest":str(path),
+                          "manifest_sha256":sha256(path),
+                          "warning":"Hash verification is not independent market-data verification."},
+                         indent=2))
+    elif a.command=="stage":
         stage(parent,master,staging,a.lookback_days,
               a.max_residual_pct,a.max_factor_pct)
     else:
