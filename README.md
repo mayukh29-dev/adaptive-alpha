@@ -236,6 +236,21 @@ python .\v10_forward_operator.py --history forward_history_provisional
 
 The calendar is a published **schedule**, not a live exchange status or a verified vendor settlement feed. Unschedulable emergency closures require independent review. No scheduler, data refresh automation, remote tamper-proof timestamp, or price-quality certification is activated yet; external corporate action reconciliation remains outstanding. Staging and promotion remain manual.
 
+### Read-only scheduled NYSE monitoring
+
+\`research/v10_refresh_monitor.py\` is a passive monitor to run from an OS scheduler. It verifies all 108 parent CSVs against their manifest and checks whether the NYSE has completed another session using the published exchange calendar. It creates a new timestamped JSON in \`v10_monitoring_logs/\` on every invocation. Exit codes are \`0\` (nothing due), \`3\` (new session due; operator review), \`2\` (error requiring investigation). An error cannot silently become an OK status. It does **not** call the price vendor, change price files, create snapshots, or send external alerts.
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_refresh_monitor.py" -OutFile ".\v10_refresh_monitor.py"
+
+python .\v10_refresh_monitor.py --parent forward_history_provisional --report-dir v10_monitoring_logs
+$LASTEXITCODE
+Get-ChildItem .\v10_monitoring_logs\*.json | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+\`\`\`
+
+For regular use, Windows Task Scheduler can later run this read-only command with the correct working directory and Python executable; the task is **not installed or enabled** by these repository changes. OS scheduling and notification delivery remain separate opt-in setup steps. An unattended snapshot should not be enabled until the review/refresh process has trustworthy versioning, remote audit evidence, and market-data reconciliation.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
