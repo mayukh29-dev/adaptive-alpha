@@ -189,6 +189,31 @@ python .\v10_forward_operator.py --history forward_history_provisional --record
 
 **Important:** The December 4, 2026 price dataset will correctly fail the month-end gate. The existing price manifest is version-specific: appending prices to it changes file hashes and causes provenance checks to fail. A future month-end requires an entirely new reviewed price dataset **with a new manifest**. Neither the operator runner nor the current repository automatically downloads new histories or copies the user's private local data to GitHub. No scheduled task or durable external timestamping has been activated. To make this unattended later, first implement and test a versioned month-end refresh, trusted NYSE calendar, failure notifications, external storage, and host scheduling. Do not turn off the provenance check to get a green result.
 
+### Versioned forward price refresh (provisional, review-gated)
+
+The new \`research/v10_versioned_refresh.py\` provides a non-destructive, **versioned** refresh process. Each version has a unique \`forward_version_manifest.json\` recording 108 parent/candidate SHA256 hashes, per-ticker new sessions, rebasing factors, overlap residuals and splice-boundary returns, parent-manifest hash, source/master paths, and last SPY session. The preflight now understands both the original \`provisional_rebase_manifest.json\` and this new versioned format. **Never edit an existing dataset version.**
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/v10_versioned_refresh.py" -OutFile ".\v10_versioned_refresh.py"
+Invoke-WebRequest "$root/research/v10_snapshot_preflight.py" -OutFile ".\v10_snapshot_preflight.py"
+
+# Offline, read-only integrity verification of the December 4 parent:
+python .\v10_versioned_refresh.py verify --parent forward_history_provisional
+
+# Once *new market sessions exist*, create a new stage, never overwrite:
+python .\v10_versioned_refresh.py stage --parent forward_history_provisional --staging v10_refresh_stage_dec_01
+
+# Review the 108-symbol manifest; independent corporate-action checking is required.
+# Explicit promotion into a new, unused directory only after human review:
+python .\v10_versioned_refresh.py promote --parent forward_history_provisional --staging v10_refresh_stage_dec_01 --target forward_history_versions/v10_dec_candidate_01 --reviewed-corporate-actions
+
+# Dry-run full preflight on this new dataset:
+python .\v10_forward_operator.py --history forward_history_versions/v10_dec_candidate_01
+\`\`\`
+
+A complete monthly price refresh remains subject to independent dividends/splits reconciliation and US exchange-calendar checks. This code **does not** schedule jobs, send notifications, verify corporate actions independently, or provide external timestamps. Never create a supposed historical prospective snapshot by backfilling an earlier month-end date. If provider adjustments exceed bounds or a ticker lacks data, the stage becomes BLOCKED and promotion fails.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
