@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install test dependencies
-        run: python -m pip install numpy pandas
+        run: python -m pip install numpy pandas pandas_market_calendars
       - name: Compile Python modules
         run: python -m compileall -q app.py signals.py comparison.py score_history.py watchlist.py sector_discovery.py research_report.py prediction.py research tests
       - name: Check scoring, comparison, and research integrity tests
