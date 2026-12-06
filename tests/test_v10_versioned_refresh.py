@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from research.v10_versioned_refresh import (
-    verify_parent,validate_candidate,MANIFEST_NAME,FORMAT_VERSION,
+    verify_parent,validate_candidate,probe_new_spy_session,MANIFEST_NAME,FORMAT_VERSION,
     PROVENANCE_STATUS
 )
 from research.refresh_v10_history import sha256,write_csv
@@ -41,6 +41,32 @@ class VersionedRefreshTests(unittest.TestCase):
             self.assertEqual(audit["new_sessions"],2)
             self.assertAlmostEqual(audit["rebase_factor"],.99,places=6)
             np.testing.assert_allclose(result.loc[idx],old*.99,rtol=1e-9)
+
+    def test_no_new_spy_session_skips_full_refresh(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            idx=pd.bdate_range("2026-11-25",periods=8)
+            original=pd.Series(np.linspace(100,103,len(idx)),index=idx)
+            write_csv(original,root/"SPY.csv")
+            raw=pd.DataFrame({"Close":original.values},index=idx)
+            probe=probe_new_spy_session(
+                root,120,datetime(2026,12,6,14,0,tzinfo=timezone.utc),
+                vendor_fetch=lambda ticker,start:raw)
+            self.assertEqual(probe["status"],"NO_NEW_MARKET_SESSION")
+
+    def test_new_spy_session_detected(self):
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            idx=pd.bdate_range("2026-11-24",periods=9)
+            old=pd.Series(np.linspace(100,103,len(idx)-1),index=idx[:-1])
+            write_csv(old,root/"SPY.csv")
+            raw=pd.DataFrame({"Close":np.linspace(100,104,len(idx))},index=idx)
+            probe=probe_new_spy_session(
+                root,120,datetime(2026,12,7,23,0,tzinfo=timezone.utc),
+                vendor_fetch=lambda ticker,start:raw)
+            self.assertEqual(probe["status"],"NEW_MARKET_SESSION_AVAILABLE")
 
     def test_parent_versioned_hash_check(self):
         with tempfile.TemporaryDirectory() as d:
