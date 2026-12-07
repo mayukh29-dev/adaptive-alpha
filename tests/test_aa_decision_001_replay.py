@@ -36,7 +36,7 @@ class DecisionReplayTests(unittest.TestCase):
     def test_missing_future_price_fails_closed(self):
         p=prices()
         at=p.index.get_loc(pd.Timestamp("2021-04-30"))
-        p.loc[p.index[at+15],"UP"]=np.nan
+        p.loc[p.index[at+21],"UP"]=np.nan
         with self.assertRaisesRegex(ValueError,"missing later price"):
             replay(p,split="validation")
 
