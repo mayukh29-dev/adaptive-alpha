@@ -335,6 +335,14 @@ python .\aa_trend_001_forward_audit.py --ledger ".\v10_forward_ledger" --output 
 
 For newly designed **5- and 63-session** tests, record separate predictions up front under a new versioned protocol, then compare only after each maturity date; never backfill missing short- or long-horizon predictions using their known outcomes. Add entry thresholds, confidence/abstention calibration, or factor-weight tuning only after this no-change audit and after preregistering comparable prospective controls.
 
+### Decision Research v0.1 — public experimental ticker readout
+
+The public **Stock Scores** page now also renders a **technical-only experimental research suggestion** from \`decision_research.py\` using the **unaltered** original 60/40 Momentum/Recovery technical score. Possible labels are \`BUY CANDIDATE\`, \`HOLD / WATCH\`, \`AVOID CANDIDATE\`, or \`INSUFFICIENT_EVIDENCE\`; these are research hypotheses, **not** authorized investment advice or executed trades. The separately frozen **V10 Recovery** model and forward ledger remain unchanged.
+
+The preset, unvalidated decision rules are recorded in code: BUY candidate for standard hybrid ≥70, momentum ≥60, recovery ≥55, 63-session trailing return >0; AVOID candidate when hybrid <40, momentum <45 and 63-session return <0; otherwise HOLD/WATCH. Historical annualized volatility ≥65% or drawdown ≤−45% overrides either with HOLD/WATCH. Invalid, stale (>5 calendar days) or inconsistent inputs yield no candidate at all. No quality/valuation/holdings information is inferred. The interactive custom Hybrid slider changes **only** its displayed score, never these fixed experiment rules.
+
+**Next requirement:** A separate historical as-of replay of exactly these frozen v0.1 decision rules, followed by prospective logging and a benchmark comparison including risk, turnover, coverage, and the correctness of each Buy/Hold/Avoid outcome. The codebase does not claim that these rules are accurate, and the independent decision-readiness gate continues to forbid production Buy/Hold/Sell authorizations.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
