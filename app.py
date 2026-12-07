@@ -13,6 +13,7 @@ import score_history as score_history_engine
 import watchlist as watchlist_engine
 import sector_discovery as sector_discovery_engine
 import prediction as prediction_engine
+import decision_research as decision_research_engine
 import research_report as research_report_engine
 
 st.set_page_config(page_title="Adaptive Alpha | Research Terminal", page_icon="📈", layout="wide")
@@ -312,6 +313,26 @@ elif page=="Stock Scores":
             default_h=float(scores["hybrid"])
             st.subheader(symbol)
             st.caption(f"Daily adjusted price through {scores['date']} · Source: Yahoo Finance via yfinance · Not an intraday quote")
+            st.markdown("#### Experimental research suggestion")
+            decision=decision_research_engine.classify(scores)
+            if decision["status"]=="INSUFFICIENT_EVIDENCE":
+                st.info("No suggestion — insufficient evidence. "+decision["reasons"][0])
+            else:
+                label=decision["candidate"]
+                if label=="BUY CANDIDATE":
+                    st.success("Technical research suggestion: BUY CANDIDATE")
+                elif label=="AVOID CANDIDATE":
+                    st.warning("Technical research suggestion: AVOID CANDIDATE (not a personalized Sell instruction)")
+                else:
+                    st.info("Technical research suggestion: HOLD / WATCH")
+                st.caption("Decision Research v0.1 · Experimental, not validated · 21-trading-session evaluation horizon · Technical prices only")
+                with st.expander("Why this research suggestion?",expanded=True):
+                    for reason in decision["reasons"]:
+                        st.write("• "+reason)
+                    st.caption("The score slider below does not change this fixed experiment's decision rule. "
+                               "Fundamentals, valuation and portfolio holdings are not assessed. "
+                               "Suggestions are research hypotheses, not predictions with established accuracy.")
+            st.caption("No trade execution. A final investment decision requires independent forward testing, data and portfolio risk checks.")
             st.markdown("#### Strategy scores")
             a,b,c=st.columns(3)
             a.metric("Momentum",f"{m:.1f} / 100",help="Based on the stock's return over the previous 63 trading sessions.")
