@@ -284,7 +284,7 @@ if page=="Research Status":
 elif page=="Stock Scores":
     st.title("Adaptive Alpha")
     st.caption("Three clear scores. One adjustable strategy. Research your stocks without the clutter.")
-    st.caption("Price-only technical readings, not probabilities or Buy/Sell recommendations. Historical research is under Advanced research in the sidebar.")
+    st.caption("Technical-only experimental Buy/Hold/Avoid research candidates, not validated investment recommendations or probabilities. Historical research is under Advanced research.")
 
     with st.form("simple_ticker_search", border=False):
         left,right=st.columns([4,1],vertical_alignment="bottom")
