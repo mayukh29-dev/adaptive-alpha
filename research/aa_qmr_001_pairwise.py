@@ -14,7 +14,10 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from aa_qmr_001_compare import BASELINES,ARMS,load_arm,ensure_aligned
+try:
+    from .aa_qmr_001_compare import BASELINES,ARMS,load_arm,ensure_aligned
+except ImportError:
+    from aa_qmr_001_compare import BASELINES,ARMS,load_arm,ensure_aligned
 
 PAIRS=[
     ("original_recovery_v10","original_momentum"),
