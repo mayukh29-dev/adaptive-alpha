@@ -297,6 +297,27 @@ The dashboard's **Research Status → Investment decision readiness** section no
 
 This is not a brokerage system or an investment recommendation. The existing \`prediction.py\` candidate labels and V10 research portfolio are different experimental models; neither has met these gates. No future trade or final decision policy should be enabled solely by updating an attestation flag. A genuine decision engine will additionally require verified investor-specific state for Hold/Sell, a documented, independently reviewed policy, permissioning, and robust forward evaluation.
 
+### AA-QMR-001 — controlled six-arm comparison (development only)
+
+The experiment retains six named arms: original Momentum, frozen V10 Recovery, original Hybrid; and new Quality Momentum, Quality Recovery, Adaptive Ensemble. The **first runnable stage** compares the three pre-existing V10 monthly strategy returns, without refitting or rewriting them, and leaves the three challengers unavailable pending independently auditable point-in-time financial data and historical universe membership. The previously viewed 2023+ results are development evidence, not a newly untouched holdout.
+
+On Windows, in the directory holding the existing V10 results (typically \`adaptive_alpha_v8_2\`), download the comparison script then run:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_qmr_001_compare.py" -OutFile ".\aa_qmr_001_compare.py"
+
+# Confirm you have the preserved original files:
+Get-ChildItem ".\v10_rolling_60" -Name
+
+python .\aa_qmr_001_compare.py --source ".\v10_rolling_60" --split validation --cost-bps 25 --output ".\aa_qmr_001_validation.json"
+python .\aa_qmr_001_compare.py --source ".\v10_rolling_60" --split test --cost-bps 25 --output ".\aa_qmr_001_consulted_test.json"
+\`\`\`
+
+Each input directory must contain \`evaluation.json\`, \`momentum_monthly.csv\`, \`recovery_monthly.csv\`, and \`hybrid_monthly.csv\`. The comparison checks identical signal/rebalance dates and benchmark returns, rejects malformed outcomes or cost metadata, and reprices each portfolio to 25 bps of **turnover-dependent reference costs**. It reports CAGR, mean monthly SPY-relative return, drawdown, turnover and winning-month fraction. Repricing alone does not model bid/ask spreads, slippage or future knowledge. Output uses exclusive create; choose a new filename for repeated experiments. Missing or incorrect inputs fail without fabricating results.
+
+The illustrative research priorities (Quality 26%, Momentum 26%, Recovery 22%, Risk 26%) are recorded for subsequent feature-comparison preregistration; they are not capital allocations. The provenance gate intentionally rejects challenger return files until we have specified and audited point-in-time accounting, look-ahead-safe publication dates, survivorship/delistings, and price events. The **frozen forward V10 protocol and ledger stay untouched**.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
