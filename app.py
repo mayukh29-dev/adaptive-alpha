@@ -14,6 +14,7 @@ import watchlist as watchlist_engine
 import sector_discovery as sector_discovery_engine
 import prediction as prediction_engine
 import decision_research as decision_research_engine
+import decision_predictive_v02 as predictive_decision_engine
 import research_report as research_report_engine
 
 st.set_page_config(page_title="Adaptive Alpha | Research Terminal", page_icon="📈", layout="wide")
@@ -333,6 +334,33 @@ elif page=="Stock Scores":
                                "Fundamentals, valuation and portfolio holdings are not assessed. "
                                "Suggestions are research hypotheses, not predictions with established accuracy.")
             st.caption("No trade execution. A final investment decision requires independent forward testing, data and portfolio risk checks.")
+            st.markdown("#### Predictive decision research v0.2")
+            st.caption("Connects to the existing trained models when their artifacts are available and compatible. Predictions are 21-session excess returns against SPY, not probabilities. v0.1 above remains unchanged.")
+            source_options=["Legacy Momentum / Recovery / Hybrid consensus", "Frozen Recovery V10 monthly observation"]
+            selected_source=st.selectbox("Predictive research source",source_options,key="v02_source")
+            if selected_source==source_options[0]:
+                forecast= predictive_decision_engine.from_legacy_artifact(scores,prediction_artifact())
+            else:
+                frozen_path=Path(__file__).resolve().parent/"public"/"v10_forward"/"snapshots"/(str(scores["date"])+".json")
+                forecast=predictive_decision_engine.from_frozen_v10_snapshot(symbol,scores,frozen_path)
+            if forecast["status"]=="PREDICTION_UNAVAILABLE":
+                st.info("Predictive suggestion unavailable: "+forecast["reasons"][0])
+                if selected_source==source_options[0]:
+                    st.caption("No qualifying published three-strategy trained artifact was found. Historical V10 portfolio returns cannot stand in for a ticker forecast.")
+                else:
+                    st.caption("V10 is a frozen monthly protocol. A public, hash-verified snapshot must match the latest adjusted-close date exactly; no daily forecast is invented.")
+            else:
+                fc=forecast["predicted_excess_21d"]
+                display_fc=pd.DataFrame([{"Model":k.replace("_"," ").title(),"Predicted excess return vs SPY":f"{v*100:+.2f} pp"} for k,v in fc.items()])
+                st.dataframe(display_fc,hide_index=True,use_container_width=True)
+                st.write("**Predictive experimental candidate:** "+forecast["candidate"])
+                with st.expander("Predictive evidence and limitations",expanded=True):
+                    st.write("Data through: "+forecast["asof"])
+                    st.write("Model source: "+forecast["source"])
+                    for explanation in forecast["reasons"]:
+                        st.write("• "+explanation)
+                    st.caption("The new v0.2 consensus policy has NOT been matched-backtested or independently validated. There is no trading connection or personalized Sell instruction.")
+            st.divider()
             st.markdown("#### Strategy scores")
             a,b,c=st.columns(3)
             a.metric("Momentum",f"{m:.1f} / 100",help="Based on the stock's return over the previous 63 trading sessions.")
