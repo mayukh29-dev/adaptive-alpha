@@ -291,6 +291,12 @@ Get-Content ".\public_monitor_candidate.json" -Raw
 
 Review the JSON (it contains only allowlisted status, timestamp, session dates, coverage and SHA256; it excludes usernames, paths, ticker prices, model coefficients, and secret tokens). To publish, explicitly commit its contents to \`public/monitor_status.json\` in GitHub main, then allow Streamlit to redeploy. The local exporter refuses to overwrite an existing public candidate. **Publishing is manual; data displayed to visitors may be stale and is not independently audited.** We should only add authenticated automated publication after deciding who owns the publication account, its permissions, and a secure credential store. Never commit the original \`v10_monitoring_logs/\` directory to a public repository.
 
+### Investment decision readiness: research gates before actionable advice
+
+The dashboard's **Research Status → Investment decision readiness** section now tracks prerequisites for any future decision system. The separate \`decision_readiness.py\` module is intentionally fail-closed: it **never** authorizes a Buy/Hold/Sell label or automated trading. The required evidence includes independently reconciled price events, point-in-time universe and sectors, independently reviewed holdout, at least 24 matured monthly prospective signals, realistic implementation costs versus benchmarks, and risk/suitability review. The 24-month observation threshold is only a minimum evidence duration, not evidence of skill or a guarantee.
+
+This is not a brokerage system or an investment recommendation. The existing \`prediction.py\` candidate labels and V10 research portfolio are different experimental models; neither has met these gates. No future trade or final decision policy should be enabled solely by updating an attestation flag. A genuine decision engine will additionally require verified investor-specific state for Hold/Sell, a documented, independently reviewed policy, permissioning, and robust forward evaluation.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
