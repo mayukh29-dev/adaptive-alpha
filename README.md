@@ -318,6 +318,23 @@ Each input directory must contain \`evaluation.json\`, \`momentum_monthly.csv\`,
 
 The illustrative research priorities (Quality 26%, Momentum 26%, Recovery 22%, Risk 26%) are recorded for subsequent feature-comparison preregistration; they are not capital allocations. The provenance gate intentionally rejects challenger return files until we have specified and audited point-in-time accounting, look-ahead-safe publication dates, survivorship/delistings, and price events. The **frozen forward V10 protocol and ledger stay untouched**.
 
+### AA-TREND-001 — micro-adjust evaluation before retuning
+
+The first change toward reliable trend reading is a **separate, read-only forward accuracy audit**, not modifying the frozen models. \`research/aa_trend_001_forward_audit.py\` reads existing hash-verified V10 month-end paper snapshots and their 21-NYSE-session matured outcomes. It measures stock-vs-SPY *excess-return sign* accuracy, an always-positive/always-negative diagnostic, a per-month majority-label reference, forecast MAE and zero-excess MAE. It explicitly counts flat labels and rejects invalid/mismatched or hash-broken observations. Correlated stocks inside one month are not independent evidence; exploratory per-month averages should not be treated as a statistically validated edge.
+
+The original V10 model, training, predictions and forward ledger **are not changed**. When no matured forward outcomes exist (as expected before the first eligible December 2026 snapshot has matured), the report says \`NOT_ENOUGH_FORWARD_EVIDENCE\`, not 50% or a fabricated accuracy statistic. The default minimum 12 matured monthly snapshots is only a *diagnostic sample floor*; decision readiness remains subject to the separate more demanding 24-month prospective gate and independent reviews.
+
+From the Windows experiment folder, with the original scripts already present:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_trend_001_forward_audit.py" -OutFile ".\aa_trend_001_forward_audit.py"
+
+python .\aa_trend_001_forward_audit.py --ledger ".\v10_forward_ledger" --output ".\aa_trend_001_forward_audit.json"
+\`\`\`
+
+For newly designed **5- and 63-session** tests, record separate predictions up front under a new versioned protocol, then compare only after each maturity date; never backfill missing short- or long-horizon predictions using their known outcomes. Add entry thresholds, confidence/abstention calibration, or factor-weight tuning only after this no-change audit and after preregistering comparable prospective controls.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
