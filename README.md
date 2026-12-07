@@ -343,6 +343,24 @@ The preset, unvalidated decision rules are recorded in code: BUY candidate for s
 
 **Next requirement:** A separate historical as-of replay of exactly these frozen v0.1 decision rules, followed by prospective logging and a benchmark comparison including risk, turnover, coverage, and the correctness of each Buy/Hold/Avoid outcome. The codebase does not claim that these rules are accurate, and the independent decision-readiness gate continues to forbid production Buy/Hold/Sell authorizations.
 
+### AA-DECISION-001 — replay the EXACT public decision policy
+
+\`research/aa_decision_001_replay.py\` calls \`decision_research.classify\` (the same technical-only policy displayed by Streamlit) using only adjusted closes available through each historical monthly signal. It evaluates classifications against **21 following trading sessions**, with SPY-relative price returns and a separate next-session-close-to-maturity paper return adjusted for 25 bps of round-trip reference costs. It separates BUY candidates, HOLD/WATCH, AVOID candidates, and insufficient evidence; it reports each group's accuracy/positive excess share, mean excess return, paper return, and classification coverage. HOLD/WATCH is not automatically counted as a correctly predicted directional trade. Missing outcomes for an as-of-eligible stock raise an audit error, rather than silently selecting survivors.
+
+Requires the user's own local \`backtest_v82.py\`, \`data/master_110.csv\` and audited local \`history\` price directory; those bulk files are not distributed in this repository. Run from the root of the local \`adaptive_alpha_v8_2\` folder:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_decision_001_replay.py" -OutFile ".\aa_decision_001_replay.py"
+Invoke-WebRequest "$root/decision_research.py" -OutFile ".\decision_research.py"
+Invoke-WebRequest "$root/signals.py" -OutFile ".\signals.py"
+
+python .\aa_decision_001_replay.py --master ".\data\master_110.csv" --history ".\history" --split validation --cost-bps 25 --output ".\aa_decision_001_validation.json"
+python .\aa_decision_001_replay.py --master ".\data\master_110.csv" --history ".\history" --split test --cost-bps 25 --output ".\aa_decision_001_consulted_test.json"
+\`\`\`
+
+**Strict limits:** 2021–2022 and 2023+ historical periods have been consulted and are not genuinely untouched validation. Historical constituent membership, sectors, corporate actions and provider-adjusted prices are not point-in-time certified. Signal-date closes are not assumed tradeable: the optional per-stock paper illustration enters at the *next* session close; there is no funded portfolio, broker execution, position sizing, taxes or fill/slippage simulator. The replay **does not update thresholds**, validate Buy/Hold/Sell policy, or touch frozen V10. All outputs are exclusively newly created files.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
