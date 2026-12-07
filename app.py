@@ -267,9 +267,18 @@ if page=="Research Status":
             st.write("Next session after dataset:",published["next_session"] or "Unavailable")
             st.code(published["source_sha256"],language="text")
     st.divider()
-    st.subheader("Model research availability")
-    st.warning("V10 Recovery forward-model accuracy is not yet validated. Buy/Hold/Sell recommendations are not enabled.")
-    st.caption("Historical model implementation parity passed in a local audit on October 30, 2026; this page does not publish that audit as forward evidence.")
+    st.subheader("Investment decision readiness")
+    from decision_readiness import evidence_gates
+    gates=evidence_gates(published,now=datetime.now(timezone.utc))
+    ready_count=gates["gates_passed"]
+    st.metric("Validation requirements met",f"{ready_count} / {gates['gates_total']}")
+    st.warning("Research only: actionable Buy/Hold/Sell decisions and trading execution are NOT authorized.")
+    with st.expander("See the decision-validation checklist",expanded=True):
+        for gate in gates["gates"]:
+            prefix="✓" if gate["passed"] else "○"
+            st.markdown(f"**{prefix} {gate['id'].replace('_',' ').title()}** — {gate['details']}")
+    st.caption("These are readiness criteria, not validated performance thresholds. The public file contains market monitoring only; it does not supply independent price audits, trade execution evidence, or matured paper forecasts.")
+    st.caption("Historical model implementation parity passed in a local audit on October 30, 2026; it is not independent predictive validation.")
 
 elif page=="Stock Scores":
     st.title("Adaptive Alpha")
