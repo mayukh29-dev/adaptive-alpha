@@ -373,6 +373,25 @@ The **Stock Scores** page now includes a separate, source-selectable **Predictiv
 
 **Next validation step:** compare exact v0.2 predictions to v0.1 on matched signal dates / tickers, using training-period-complete features and known-as-of artifacts. Previously examined 2021–2026 backtests are development evidence only. Public predictive Buy/Hold/Avoid classifications must remain research-only until independent prospective verification and existing readiness requirements are satisfied.
 
+### AA-PREDICT-002 — experimental predictive formula redesign
+
+This new, **separate** experiment compares eight monthly walk-forward prediction arms on the same eligible tickers and signal dates: re-trained v1 Momentum/Recovery/Hybrid ridge benchmarks; v2 Momentum (multi-horizon, SPY-relative, acceleration, trend/volatility), v2 Recovery (rebound, drawdown/stabilization, SPY-relative/volatility), and v2 Hybrid with (a) ridge return regression, (b) penalized binary logistic classification, and (c) month-centered return ranking. It does **not** overwrite v1 formulas, old trained files, current v0.1/v0.2 decision rules, or frozen V10.
+
+Each historical model is refit using only the previous **60 signal months**, after a **24 matured-month** minimum. A training example's full 21-session future label must mature on or before the prediction date. The same 201-session feature-complete as-of eligibility is applied to all eight arms. Signal-date eligible names missing future prices raise an error instead of disappearing from evaluation. Logistic probabilities are **not calibrated** and rank scores are **not** returns. Fixed, provisional research candidate thresholds are ±2 percentage points for regression, 55%/45% for direction, and top/bottom quintile for ranking. No trading simulation or calibrated costs is claimed.
+
+Run on your Windows laptop, in your original local \`adaptive_alpha_v8_2\` directory containing \`backtest_v82.py\`, \`data/master_110.csv\`, and the \`history\` folder:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_002.py" -OutFile ".\aa_predict_002.py"
+Invoke-WebRequest "$root/signals.py" -OutFile ".\signals.py"
+
+python .\aa_predict_002.py --master ".\data/master_110.csv" --history ".\history" --split validation --output ".\aa_predict_002_validation.json"
+python .\aa_predict_002.py --master ".\data/master_110.csv" --history ".\history" --split test --output ".\aa_predict_002_consulted_test.json"
+\`\`\`
+
+The outputs give monthly rank IC, top/bottom 21-session SPY-relative spread, direction accuracy for classification and regression, forecast MAE versus a zero-excess-return baseline for regression, candidate coverage and Buy/Hold/Avoid group outcomes. Compare each v2 arm against the **re-trained** v1 benchmark *within this experiment*; historical v1 artifacts or V10 portfolio results are not automatically matched controls. All consulted 2021–2026 evidence remains **development-only** due to retrospective universe bias and repeated research exposure. Actual future market evidence, realistic costs and portfolio-level testing must follow before publishing trustworthy investment decisions.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
