@@ -203,7 +203,7 @@ def labels_for(arm,scores):
         # With few tickers the upper/lower quintile may be too noisy.
         if len(values)<10:return np.array(["HOLD / WATCH"]*len(values))
         order=np.argsort(values,kind="stable")
-        labels=np.array(["HOLD / WATCH"]*len(values))
+        labels=np.array(["HOLD / WATCH"]*len(values),dtype=object)
         k=max(2,int(len(values)*.2))
         labels[order[:k]]="AVOID CANDIDATE"
         labels[order[-k:]]="BUY CANDIDATE"
