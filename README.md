@@ -392,6 +392,21 @@ python .\aa_predict_002.py --master ".\data/master_110.csv" --history ".\history
 
 The outputs give monthly rank IC, top/bottom 21-session SPY-relative spread, direction accuracy for classification and regression, forecast MAE versus a zero-excess-return baseline for regression, candidate coverage and Buy/Hold/Avoid group outcomes. Compare each v2 arm against the **re-trained** v1 benchmark *within this experiment*; historical v1 artifacts or V10 portfolio results are not automatically matched controls. All consulted 2021–2026 evidence remains **development-only** due to retrospective universe bias and repeated research exposure. Actual future market evidence, realistic costs and portfolio-level testing must follow before publishing trustworthy investment decisions.
 
+### AA-PREDICT-003 — stability, concentration and market-regime diagnosis
+
+After AA-PREDICT-002 has produced **both complete JSON files**, run the **read-only diagnostic** in \`research/aa_predict_003_diagnostics.py\`. It compares five predefined arms (original retrained Hybrid ridge, new Recovery ridge, Hybrid ridge, Hybrid logistic direction, and Hybrid rank) on matched historical months. It reports positive Rank-IC/spread month fractions, median and early-vs-late consistency, exploratory three-month block uncertainty bands, sensitivity to removing the largest 10% of monthly spreads by absolute magnitude, and matched-month Buy-minus-Avoid separation. Optional SPY market regimes are defined from **past**, as-of signal-date 63-session SPY returns: ≥+5% uptrend, ≤−5% downtrend, otherwise sideways; no future market regimes enter the labels. Results are descriptive **only**—we must not optimize these conditional analyses and claim an untouched holdout.
+
+PowerShell from the Windows experiment directory:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_003_diagnostics.py" -OutFile ".\aa_predict_003_diagnostics.py"
+
+python .\aa_predict_003_diagnostics.py --validation ".\aa_predict_002_validation.json" --test ".\aa_predict_002_consulted_test.json" --history ".\history" --output ".\aa_predict_003_diagnostics.json"
+\`\`\`
+
+Both AA-PREDICT-002 JSON files must contain their \`monthly\` arrays (the compact console summary alone will not work). The tool hashes inputs, rejects date, missing-label and as-of training mismatches, does **not** refit or modify models, and provides no live trading authorization.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
