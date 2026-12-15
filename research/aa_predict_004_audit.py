@@ -82,9 +82,9 @@ def prediction_records(rows,prices,sectors,*,split,train_months=old.TRAIN_MONTHS
         labels["ranking_direction_agreement"]=agreement(
             labels["v2_hybrid_rank"],labels["v2_hybrid_direction"])
         location=prices.index.get_loc(date)
-        if location+H>=len(prices) or location+1>=len(prices):
+        if location+HORIZON>=len(prices) or location+1>=len(prices):
             raise ValueError("Missing complete forward 21-session window")
-        maturity=prices.index[location+H]
+        maturity=prices.index[location+HORIZON]
         entry=prices.index[location+1]
         # Distinct benchmark horizons: signals to maturity vs executable
         # illustrative next-session-close to maturity.
