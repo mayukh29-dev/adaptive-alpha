@@ -446,6 +446,25 @@ python .\aa_predict_005_robustness.py --validation ".\aa_predict_004_validation.
 
 The full report can be large; the console displays cost-by-weighting annualized returns and sector/overlap diagnostics. It remains **exploratory development-only research on previously inspected dates and retrospectively selected stocks**, not a realistic investable record. Frozen V10 and the deployed dashboard remain unchanged.
 
+### AA-PREDICT-006 — as-of market and optional macro-regime attribution
+
+This research-only diagnostic reads the COMPLETE \`aa_predict_005_robustness.json\` and checks whether its fixed monthly 25bps equal-stock paper portfolio returns (original Hybrid Ridge, new Recovery Ridge, Hybrid Ridge, and Hybrid Ranking) vary by **signal-date-known** conditions. It does **not** change any scoring formulas, refit models, modify the public decision engine, or touch frozen V10.
+
+Fixed market regimes: trailing 63-session SPY price return ≥+5% / ≤−5% / otherwise sideways; as-of trailing 21-session annualized SPY volatility ≥25% high; and a retrospective-sector **dispersion proxy**, the standard deviation of trailing 21-session mean returns across sectors (≥8 percentage points high). These variables use only prices dated on or before the signal. The report compares monthly net returns and monthly SPY excess, class sample sizes, fraction beating SPY, worst months, and grouped entry-year returns. This is **descriptive**, not an independent test of a macro model.
+
+PowerShell from the historical backtest folder:
+
+\`\`\`powershell
+cd "$HOME\Downloads\adaptive_alpha_v8_2"
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_006_regimes.py" -OutFile ".\aa_predict_006_regimes.py"
+python .\aa_predict_006_regimes.py --audit ".\aa_predict_005_robustness.json" --history ".\history" --master ".\data\master_110.csv" --output ".\aa_predict_006_regimes.json"
+\`\`\`
+
+**Optional CPI and policy-rate classification:** supply \`--macro ".\macro_available.csv"\` containing the exact columns \`available_date,cpi_yoy_pct,policy_rate_pct\`. The \`available_date\` must be the **actual historical publication/availability date** of each reported value, **not** its observation month or a retrospective revised release date. If inflation or policy-rate data are missing or unverified, do not invent a time series; the report marks inflation and policy regimes \`UNAVAILABLE\`. Duplicated availability dates fail rather than silently select conflicting values. High inflation means published CPI year-over-year ≥5%, and tightening means the latest published policy rate increased ≥1 percentage point over the rate known six calendar months earlier. For rigor, verify rates, CPI release timestamps and vintage sources before using those fields.
+
+The 2020 COVID crash is **not** in the 2021–2026 portfolio evaluation. Results cannot establish that COVID or Fed decisions caused any gains or losses. Previously consulted periods, retrospective stock universe and sector assignments, small samples, and multiple inspected hypotheses make these diagnostics exploratory only. No production decision or trading authorization.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
