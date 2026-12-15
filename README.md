@@ -426,6 +426,26 @@ Each JSON includes per-stock/ticker/sector/signal-date model outputs and 21-sess
 
 The 2021–2022 and previously consulted 2023+ splits are **development-only and not independent holdouts**. The retrospectively selected universe is not point-in-time certified. Neither these experiments nor original V10 allow actionable recommendations. No current dashboard classifications or frozen V10 snapshots are updated.
 
+### AA-PREDICT-005 — portfolio robustness and signal attribution
+
+This read-only audit uses the **full** output files from AA-PREDICT-004 (\`aa_predict_004_validation.json\` and \`aa_predict_004_consulted_test.json\`), plus the original price history. It does **not** re-train or change the six model/decision arms. It produces:
+- Exact stock-month matching for Hybrid Direction, Hybrid Ranking, and the fixed Agreement policy, including how many Direction BUYs the agreement rule actually removes. Identical portfolios are checked from selections, not inferred from rounded CAGR.
+- Sector Buy counts and most frequently selected tickers, for all six arms.
+- Portfolio-scenario analysis for v1 Hybrid Ridge, v2 Recovery Ridge, v2 Hybrid Ridge, and v2 Hybrid Ranking. Test 0/25/50/100 bps turnover cost versus (i) equal-stock, (ii) equal-sector, and (iii) equal-stock with each sector capped at 25% and excess held as 0%-return cash. These are **not** calibrated optimal weights.
+- Worst next-close-to-next-close paper months and a transparent but **uncompounded** gross ticker-contribution table. Max drawdown is measured from the starting $1 equity path. The audit checks exact equal-stock, 25bps parity against the unchanged AA-PREDICT-004 results and raises an error on missing execution-period prices.
+
+From the original Windows project directory:
+
+\`\`\`powershell
+cd "$HOME\Downloads\adaptive_alpha_v8_2"
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_005_robustness.py" -OutFile ".\aa_predict_005_robustness.py"
+
+python .\aa_predict_005_robustness.py --validation ".\aa_predict_004_validation.json" --test ".\aa_predict_004_consulted_test.json" --history ".\history" --master ".\data\master_110.csv" --output ".\aa_predict_005_robustness.json"
+\`\`\`
+
+The full report can be large; the console displays cost-by-weighting annualized returns and sector/overlap diagnostics. It remains **exploratory development-only research on previously inspected dates and retrospectively selected stocks**, not a realistic investable record. Frozen V10 and the deployed dashboard remain unchanged.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
