@@ -22,7 +22,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import aa_predict_002 as old
+try:
+    from . import aa_predict_002 as old
+except ImportError:
+    import aa_predict_002 as old
 
 ID = "AA-PREDICT-004"
 ARMS = ("v1_hybrid_ridge","v2_recovery_ridge","v2_hybrid_ridge",
