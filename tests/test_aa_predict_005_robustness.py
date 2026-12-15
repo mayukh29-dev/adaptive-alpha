@@ -17,7 +17,7 @@ def prices():
                          "C":30+.04*t,"D":40-.01*t},index=ix)
 
 def records(p,split):
-    dates=list(pd.Series(p.index,index=p.index).groupby(p.index.to_period("M")).last())[:5]
+    dates=list(pd.Series(p.index,index=p.index).groupby(p.index.to_period("M")).last())[:7]
     items=[]
     for day in dates:
         idx=p.index.get_loc(day)
