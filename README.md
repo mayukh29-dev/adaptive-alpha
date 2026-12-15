@@ -407,6 +407,25 @@ python .\aa_predict_003_diagnostics.py --validation ".\aa_predict_002_validation
 
 Both AA-PREDICT-002 JSON files must contain their \`monthly\` arrays (the compact console summary alone will not work). The tool hashes inputs, rejects date, missing-label and as-of training mismatches, does **not** refit or modify models, and provides no live trading authorization.
 
+### AA-PREDICT-004 — stock-level decision reliability, sector and paper-portfolio audit
+
+A separate non-production research comparison of the fixed AA-PREDICT-002 model objectives, trained on the same prior matured 21-session labels with a 60-month trailing window. The audit assesses retrained v1 Hybrid Ridge, v2 Recovery Ridge, v2 Hybrid Ridge, v2 Hybrid Direction, v2 Hybrid Ranking, and a new fixed **Ranking + Direction agreement policy**. The agreement policy outputs a directional candidate only where both independently trained models call the same BUY or AVOID; all other names get HOLD. This candidate policy was designed after observing older results and is **exploratory only**.
+
+From your Windows \`adaptive_alpha_v8_2\` folder with \`backtest_v82.py\`, \`signals.py\`, \`history\`, and \`data/master_110.csv\`:
+
+\`\`\`powershell
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_002.py" -OutFile ".\aa_predict_002.py"
+Invoke-WebRequest "$root/research/aa_predict_004_audit.py" -OutFile ".\aa_predict_004_audit.py"
+
+python .\aa_predict_004_audit.py --split validation --output ".\aa_predict_004_validation.json"
+python .\aa_predict_004_audit.py --split test --output ".\aa_predict_004_consulted_test.json"
+\`\`\`
+
+Each JSON includes per-stock/ticker/sector/signal-date model outputs and 21-session realized SPY excess return, signal classification coverage, matched-month Buy-minus-Avoid spreads, sector concentration, and an **illustrative monthly long-only equal-weight BUY basket** priced at next-session close and rebalanced at the next signal's next-session close. Empty BUY months hold zero-return cash. Round-trip turnover charges are approximated via 25bps per unit absolute weight turnover, but no bid/ask, tax, impact or audit of actual obtainable fills; benchmarks are not transaction-cost matched. Signal accuracy uses the separate 21-session signal-to-maturity horizon; the portfolio uses nonoverlapping next-close to next-close intervals. These must never be conflated. The script refuses to ignore missing prices for signal-eligible stocks.
+
+The 2021–2022 and previously consulted 2023+ splits are **development-only and not independent holdouts**. The retrospectively selected universe is not point-in-time certified. Neither these experiments nor original V10 allow actionable recommendations. No current dashboard classifications or frozen V10 snapshots are updated.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
