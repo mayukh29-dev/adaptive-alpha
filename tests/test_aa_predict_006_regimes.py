@@ -25,7 +25,7 @@ def sample005(p):
     results={}
     months=list(pd.Series(p.index,index=p.index).groupby(p.index.to_period("M")).last())
     for split,year in (("validation",2021),("test",2023)):
-        dates=[d for d in months if d.year==year][:8]
+        dates=([d for d in months if d.year==2021][-4:]+[d for d in months if d.year==2022][:4]) if split=="validation" else [d for d in months if d.year==year][:8]
         portfolio={}
         for arm in ("v1_hybrid_ridge","v2_recovery_ridge","v2_hybrid_ridge","v2_hybrid_rank"):
             monthly=[]
