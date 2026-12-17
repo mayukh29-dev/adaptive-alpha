@@ -465,6 +465,27 @@ python .\aa_predict_006_regimes.py --audit ".\aa_predict_005_robustness.json" --
 
 The 2020 COVID crash is **not** in the 2021–2026 portfolio evaluation. Results cannot establish that COVID or Fed decisions caused any gains or losses. Previously consulted periods, retrospective stock universe and sector assignments, small samples, and multiple inspected hypotheses make these diagnostics exploratory only. No production decision or trading authorization.
 
+### AA-PREDICT-007 — as-of stock risk and macro evidence audit
+
+Development-only, **read-only** AA-PREDICT-007 uses AA-PREDICT-004's complete stock-level predictions (both splits), AA-PREDICT-005's full robustness file, AA-PREDICT-006's full regime file, and the original historic adjusted closes. Every source is SHA-256 linked to its predecessor; mismatch fails closed. No re-training, model optimization, public decision changes, or V10 modifications.
+
+Stock-level as-of risk = trailing 63-session annualized closing-return standard deviation, with a fixed exploratory **80%** threshold. Four transparent 25bps turnover-cost paper policies: (1) unchanged equal-stock BUY, (2) each holding capped at 10% with remaining capital in zero-return cash, (3) exclude >/=80% volatility Buy names and equal-weight survivors, and (4) both rules. The script audits exact parity of the unchanged baseline to AA-005 and each monthly AA-006 return. These thresholds were selected after inspecting performance, so any apparent improvement would be retrospective exploratory evidence, **not** predictive confirmation. The AA-006 inflation/policy categories are compared descriptively if AA-006 was run with historically availability-dated macro data. Otherwise macro results explicitly remain \`UNAVAILABLE\`.
+
+Run from your local Windows historical research folder:
+
+\`\`\`powershell
+cd "$HOME\Downloads\adaptive_alpha_v8_2"
+$root = "https://raw.githubusercontent.com/mayukh29-dev/adaptive-alpha/main"
+Invoke-WebRequest "$root/research/aa_predict_005_robustness.py" -OutFile ".\aa_predict_005_robustness.py"
+Invoke-WebRequest "$root/research/aa_predict_006_regimes.py" -OutFile ".\aa_predict_006_regimes.py"
+Invoke-WebRequest "$root/research/aa_predict_007_macro_risk.py" -OutFile ".\aa_predict_007_macro_risk.py"
+python .\aa_predict_007_macro_risk.py --validation ".\aa_predict_004_validation.json" --test ".\aa_predict_004_consulted_test.json" --audit-005 ".\aa_predict_005_robustness.json" --audit-006 ".\aa_predict_006_regimes.json" --output ".\aa_predict_007_macro_risk.json"
+\`\`\`
+
+Optional verified inflation/interest-rate extension: prepare \`macro_available.csv\` with historically published \`available_date,cpi_yoy_pct,policy_rate_pct\` values and rerun AA-PREDICT-006 with \`--macro ".\macro_available.csv"\` and **new** output filename \`aa_predict_006_macro_verified.json\`. Then pass \`--audit-006 ".\aa_predict_006_macro_verified.json"\` to AA-PREDICT-007 with a new output name. Never substitute observation dates for availability dates or claim verified data without checking historical releases.
+
+The result is not a causal macroeconomic test or a statistically independent holdout. Existing retrospective universe, stock price quality, execution, taxes, market impact, historical regime selection, and low sample size remain concerns.
+
 ## Frozen Recovery V10 forward-monitoring research
 
 Advanced Research → **Forward Monitoring** displays an experimental frozen protocol and accepts a manually uploaded **matured-outcome report**. The Streamlit deployment never trains V10, creates live forecasts, or persists ledgers. The existing homepage scores and existing \`prediction.py\` remain independent, and Buy/Hold/Sell labels are not authorized by these observations.
